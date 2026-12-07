@@ -103,7 +103,11 @@
                     <tbody>
                         <?php foreach ($orders as $order): ?>
                             <tr>
-                                <td><?= date('d/m/Y H:i', strtotime($order['date_commande'])) ?></td>
+                                <td>
+                                    <a href="/orders/<?= (int) $order['id'] ?>">
+                                        <?= date('d/m/Y H:i', strtotime($order['date_commande'])) ?>
+                                    </a>
+                                </td>
                                 <td>
                                     <?php
                                     $statusLabels = [

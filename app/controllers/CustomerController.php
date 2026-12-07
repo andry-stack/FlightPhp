@@ -55,8 +55,12 @@ class CustomerController
             Flight::halt(404, 'Client non trouvé');
         }
 
-        $orders = $this->customerModel->getOrders($id);
-        $totalDue = $this->customerModel->getTotalDue($id);
+        $sellerId = ($_SESSION['user_role'] ?? null) === 'user'
+            ? (int) $_SESSION['user_id']
+            : null;
+
+        $orders = $this->customerModel->getOrders($id, $sellerId);
+        $totalDue = $this->customerModel->getTotalDue($id, $sellerId);
 
         Flight::render('customers/show', [
             'customer' => $customer,

@@ -74,28 +74,40 @@ class CustomerModel extends Model
     /**
      * Récupère les commandes d'un client
      */
-    public function getOrders(int $clientId): array
+    public function getOrders(int $clientId, ?int $sellerId = null): array
     {
         $sql = "SELECT c.*, COUNT(lc.id) as nb_articles 
                 FROM commandes c
                 LEFT JOIN lignes_commande lc ON c.id = lc.commande_id
-                WHERE c.client_id = ? AND c.deleted_at IS NULL
-                GROUP BY c.id
-                ORDER BY c.date_commande DESC";
-        
-        return $this->db->fetchAll($sql, [$clientId]);
+                WHERE c.client_id = ? AND c.deleted_at IS NULL";
+        $params = [ $clientId ];
+
+        if ($sellerId !== null) {
+            $sql .= " AND c.utilisateur_id = ?";
+            $params[] = $sellerId;
+        }
+
+        $sql .= " GROUP BY c.id ORDER BY c.date_commande DESC";
+
+        return $this->db->fetchAll($sql, $params);
     }
 
     /**
      * Calcule le total dû par un client
      */
-    public function getTotalDue(int $clientId): float
+    public function getTotalDue(int $clientId, ?int $sellerId = null): float
     {
         $sql = "SELECT COALESCE(SUM(total_ttc), 0) 
                 FROM commandes 
                 WHERE client_id = ? AND statut != 'annulee' AND deleted_at IS NULL";
-        
-        return (float) $this->db->fetchField($sql, [$clientId]);
+        $params = [ $clientId ];
+
+        if ($sellerId !== null) {
+            $sql .= " AND utilisateur_id = ?";
+            $params[] = $sellerId;
+        }
+
+        return (float) $this->db->fetchField($sql, $params);
     }
 
     /**

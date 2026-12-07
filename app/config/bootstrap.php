@@ -23,6 +23,10 @@ $app = Flight::app();
  */
 $config = require('config.php');
 
+if (session_status() !== PHP_SESSION_ACTIVE) {
+	session_start();
+}
+
 /*
  * Load the services file.
  * A "service" is basically something special that you want to use in your app.

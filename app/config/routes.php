@@ -3,6 +3,9 @@
 use app\controllers\ApiExampleController;
 use app\controllers\AuthController;
 use app\controllers\CustomerController;
+use app\controllers\OrderController;
+use app\middlewares\AuthMiddleware;
+use app\middlewares\RoleMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -31,13 +34,27 @@ $router->group('', function(Router $router) use ($app) {
 	$router->get('/logout', [ AuthController::class, 'logout' ]);
 
 	// Routes clients (A - Ranton1704)
-	$router->get('/customers', [ CustomerController::class, 'index' ]);
-	$router->get('/customers/@id:[0-9]', [ CustomerController::class, 'show' ]);
+	$router->group('/customers', function(Router $router) {
+		$router->get('', [ CustomerController::class, 'index' ]);
+		$router->get('/@id:[0-9]', [ CustomerController::class, 'show' ]);
+	}, [
+		AuthMiddleware::class,
+		new RoleMiddleware($app, [ 'user', 'manager', 'admin' ])
+	]);
 
-	$router->group('/api', function() use ($router) {
-		$router->get('/users', [ ApiExampleController::class, 'getUsers' ]);
-		$router->get('/users/@id:[0-9]', [ ApiExampleController::class, 'getUser' ]);
-		$router->post('/users/@id:[0-9]', [ ApiExampleController::class, 'updateUser' ]);
+	$router->group('/orders', function(Router $router) {
+		$router->get('/@id:[0-9]+', [ OrderController::class, 'show' ]);
+	}, [
+		AuthMiddleware::class,
+		new RoleMiddleware($app, [ 'user', 'manager', 'admin' ])
+	]);
+
+	$router->group('/api', function(Router $router) use ($app) {
+		$router->group('/users', function(Router $router) {
+			$router->get('', [ ApiExampleController::class, 'getUsers' ]);
+			$router->get('/@id:[0-9]', [ ApiExampleController::class, 'getUser' ]);
+			$router->post('/@id:[0-9]', [ ApiExampleController::class, 'updateUser' ]);
+		}, [ new RoleMiddleware($app, [ 'admin' ]) ]);
 	});
 	
 }, [ SecurityHeadersMiddleware::class ]);
