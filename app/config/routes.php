@@ -3,6 +3,8 @@
 use app\controllers\ApiExampleController;
 use app\controllers\AuthController;
 use app\controllers\CustomerController;
+use app\controllers\OrderController;
+use app\controllers\DashboardController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -30,9 +32,19 @@ $router->group('', function(Router $router) use ($app) {
 	$router->post('/login', [ AuthController::class, 'login' ]);
 	$router->get('/logout', [ AuthController::class, 'logout' ]);
 
-	// Routes clients (A - Ranton1704)
+	// Routes clients
 	$router->get('/customers', [ CustomerController::class, 'index' ]);
 	$router->get('/customers/@id:[0-9]', [ CustomerController::class, 'show' ]);
+
+	// Routes commandes (A - andry-stack)
+	$router->get('/orders', [ OrderController::class, 'index' ]);
+	$router->get('/orders/create', [ OrderController::class, 'createForm' ]);
+	$router->post('/orders/create', [ OrderController::class, 'create' ]);
+	$router->get('/orders/@id:[0-9]', [ OrderController::class, 'show' ]);
+	$router->post('/orders/@id:[0-9]/cancel', [ OrderController::class, 'cancel' ]);
+
+	// Route tableau de bord (A - andry-stack)
+	$router->get('/dashboard', [ DashboardController::class, 'index' ]);
 
 	$router->group('/api', function() use ($router) {
 		$router->get('/users', [ ApiExampleController::class, 'getUsers' ]);

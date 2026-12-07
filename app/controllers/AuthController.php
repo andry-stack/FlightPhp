@@ -42,6 +42,13 @@ class AuthController
     {
         $data = Flight::request()->data->getData();
 
+        // Validation CSRF
+        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
+            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+            Flight::redirect('/register');
+            return;
+        }
+
         // Validation
         $errors = $this->validateRegister($data);
 
@@ -97,6 +104,13 @@ class AuthController
     public function login()
     {
         $data = Flight::request()->data->getData();
+
+        // Validation CSRF
+        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
+            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+            Flight::redirect('/login');
+            return;
+        }
 
         // Validation
         $errors = $this->validateLogin($data);

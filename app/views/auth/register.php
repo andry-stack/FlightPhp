@@ -38,7 +38,8 @@
             <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
         <?php endif; ?>
         
-        <form method="POST" action="/register">
+        <form method="POST" action="/register" id="registerForm">
+            <?= \app\utils\CsrfHelper::field() ?>
             <div class="form-group">
                 <label for="email">Email *</label>
                 <input type="email" id="email" name="email" value="<?= htmlspecialchars($old['email'] ?? '') ?>" required>
@@ -79,8 +80,32 @@
                 <?php endif; ?>
             </div>
             
-            <button type="submit" class="btn">S'inscrire</button>
+            <button type="submit" class="btn" id="submitBtn">S'inscrire</button>
         </form>
+        
+        <script>
+            document.getElementById('registerForm').addEventListener('submit', function(e) {
+                const btn = document.getElementById('submitBtn');
+                const originalText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Envoi en cours...';
+
+                // Réactiver le bouton en cas d'erreur réseau
+                window.addEventListener('error', function handler() {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    window.removeEventListener('error', handler);
+                });
+
+                // Réactiver le bouton si la page ne se recharge pas après 5 secondes
+                setTimeout(function() {
+                    if (btn.disabled) {
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                    }
+                }, 5000);
+            });
+        </script>
         
         <div class="link">
             <a href="/login">Déjà un compte ? Se connecter</a>

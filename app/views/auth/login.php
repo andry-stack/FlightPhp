@@ -38,7 +38,8 @@
             <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
         <?php endif; ?>
         
-        <form method="POST" action="/login">
+        <form method="POST" action="/login" id="loginForm">
+            <?= \app\utils\CsrfHelper::field() ?>
             <div class="form-group">
                 <label for="email">Email *</label>
                 <input type="email" id="email" name="email" value="<?= htmlspecialchars($old['email'] ?? '') ?>" required>
@@ -46,7 +47,7 @@
                     <div class="error"><?= htmlspecialchars($errors['email']) ?></div>
                 <?php endif; ?>
             </div>
-            
+
             <div class="form-group">
                 <label for="password">Mot de passe *</label>
                 <input type="password" id="password" name="password" required>
@@ -54,9 +55,33 @@
                     <div class="error"><?= htmlspecialchars($errors['password']) ?></div>
                 <?php endif; ?>
             </div>
-            
-            <button type="submit" class="btn">Se connecter</button>
+
+            <button type="submit" class="btn" id="submitBtn">Se connecter</button>
         </form>
+
+        <script>
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                const btn = document.getElementById('submitBtn');
+                const originalText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Envoi en cours...';
+
+                // Réactiver le bouton en cas d'erreur réseau
+                window.addEventListener('error', function handler() {
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    window.removeEventListener('error', handler);
+                });
+
+                // Réactiver le bouton si la page ne se recharge pas après 5 secondes
+                setTimeout(function() {
+                    if (btn.disabled) {
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                    }
+                }, 5000);
+            });
+        </script>
         
         <div class="link">
             <a href="/register">Pas encore de compte ? S'inscrire</a>
