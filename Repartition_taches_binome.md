@@ -1,6 +1,6 @@
 # Répartition des tâches du binôme : Gestion Quincaillerie
 
-**A = Ranton1704 (ETU 4242)** · **B = andry-stack (ETU 4371)**
+**A = andry-stack (ETU 4371)** · **B = Ranton1704 (ETU 4242)**
 
 Entités : `users`, `categories`, `customers` (clients), `products` (articles avec stock), `orders` (commandes), `order_lines` (lignes de commande). Entité optionnelle : `expenses` (dépenses du commerce).
 
