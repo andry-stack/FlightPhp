@@ -31,6 +31,10 @@ $router->group('', function(Router $router) use ($app) {
 	$router->get('/login', [ AuthController::class, 'loginForm' ]);
 	$router->post('/login', [ AuthController::class, 'login' ]);
 	$router->get('/logout', [ AuthController::class, 'logout' ]);
+	$router->get('/forgot-password', [ AuthController::class, 'forgotPasswordForm' ]);
+	$router->post('/forgot-password', [ AuthController::class, 'forgotPassword' ]);
+	$router->get('/reset-password/@token', [ AuthController::class, 'resetPasswordForm' ]);
+	$router->post('/reset-password/@token', [ AuthController::class, 'resetPassword' ]);
 
 	// Routes clients
 	$router->get('/customers', [ CustomerController::class, 'index' ]);

@@ -85,6 +85,8 @@
         
         <div class="link">
             <a href="/register">Pas encore de compte ? S'inscrire</a>
+            <br><br>
+            <a href="/forgot-password">Mot de passe oublié ?</a>
         </div>
     </div>
 </body>

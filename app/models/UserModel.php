@@ -123,4 +123,60 @@ class UserModel extends Model
         $this->db->runQuery($sql, [$id]);
         return $this->db->rowCount() > 0;
     }
+
+    /**
+     * Génère un token de réinitialisation de mot de passe
+     */
+    public function generateResetToken(string $email): ?string
+    {
+        $user = $this->findByEmail($email);
+        
+        if (!$user) {
+            return null;
+        }
+        
+        $token = bin2hex(random_bytes(32));
+        $expiresAt = date('Y-m-d H:i:s', time() + 3600); // 1 heure
+        
+        $sql = "UPDATE {$this->table} SET reset_token = ?, reset_token_expires = ? WHERE id = ?";
+        $this->db->runQuery($sql, [$token, $expiresAt, $user['id']]);
+        
+        return $token;
+    }
+
+    /**
+     * Réinitialise le mot de passe avec un token
+     */
+    public function resetPassword(string $token, string $newPassword): bool
+    {
+        $sql = "SELECT id FROM {$this->table} 
+                WHERE reset_token = ? AND reset_token_expires > datetime('now') AND deleted_at IS NULL";
+        
+        $user = $this->db->fetchRow($sql, [$token]);
+        
+        if (!$user) {
+            return false;
+        }
+        
+        $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+        
+        $sql = "UPDATE {$this->table} 
+                SET password_hash = ?, reset_token = NULL, reset_token_expires = NULL 
+                WHERE id = ?";
+        
+        $this->db->runQuery($sql, [$passwordHash, $user['id']]);
+        
+        return $this->db->rowCount() > 0;
+    }
+
+    /**
+     * Vérifie si un token de réinitialisation est valide
+     */
+    public function validateResetToken(string $token): bool
+    {
+        $sql = "SELECT COUNT(*) FROM {$this->table} 
+                WHERE reset_token = ? AND reset_token_expires > datetime('now') AND deleted_at IS NULL";
+        
+        return $this->db->fetchField($sql, [$token]) > 0;
+    }
 }
