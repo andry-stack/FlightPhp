@@ -6,6 +6,7 @@ use app\models\ArticleModel;
 use app\models\CategoryModel;
 use app\utils\FlashHelper;
 use app\utils\NavigationHelper;
+use \Flight;
 
 /**
  * Contrôleur pour la gestion des articles

@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\models\CategoryModel;
 use app\utils\FlashHelper;
 use app\utils\NavigationHelper;
+use \Flight;
 
 /**
  * Contrôleur pour la gestion des catégories
