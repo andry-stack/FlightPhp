@@ -26,6 +26,8 @@
     </style>
 </head>
 <body>
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <?php require __DIR__ . '/../partials/navigation.php'; ?>
     <div class="container">
         <h1>Catégories</h1>
 
@@ -74,5 +76,6 @@
             </table>
         <?php endif; ?>
     </div>
+<?php require __DIR__ . '/../partials/page-end.php'; ?>
 </body>
 </html>

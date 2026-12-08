@@ -28,6 +28,8 @@
     </style>
 </head>
 <body>
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <?php require __DIR__ . '/../partials/navigation.php'; ?>
     <div class="container">
         <h1>Créer une catégorie</h1>
 
@@ -70,5 +72,6 @@
             </form>
         </div>
     </div>
+<?php require __DIR__ . '/../partials/page-end.php'; ?>
 </body>
 </html>

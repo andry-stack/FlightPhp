@@ -15,13 +15,13 @@
 | Créer les vues manquantes pour Articles (index, create, edit, show) | Haute | 1h | [x] |
 | Créer les vues manquantes pour Catégories (index, create, edit, show) | Haute | 1h | [x] |
 | Appliquer les middlewares AuthMiddleware et RoleMiddleware sur les routes | Haute | 30 min | [x] |
-| Ajouter le layout commun (header, menu selon rôle, footer) | Moyenne | 1h |
-| Créer le CSS de base (grille, couleurs, boutons, tableaux) | Moyenne | 1h |
-| Créer le helper de messages flash (succès et erreur) | Moyenne | 30 min |
+| Ajouter le layout commun (header, menu selon rôle, footer) | Moyenne | 1h | [x] |
+| Créer le CSS de base (grille, couleurs, boutons, tableaux) | Moyenne | 1h | [x] |
+| Créer le helper de messages flash (succès et erreur) | Moyenne | 30 min | [x] |
 | Tester le CRUD commandes complet (création, annulation, stock) | Haute | 1h |
 | Tester le tableau de bord et les graphiques Chart.js | Haute | 30 min |
 | Corriger les bugs détectés lors des tests | Haute | 1h |
-| Mettre à jour le README avec les instructions finales | Moyenne | 30 min |
+| Mettre à jour le README avec les instructions finales | Moyenne | 30 min | [x] |
 
 ### B - Ranton1704
 
