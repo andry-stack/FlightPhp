@@ -12,21 +12,66 @@ class CustomerModel extends Model
     protected bool $softDelete = true;
 
     /**
-     * Récupère la liste des clients avec pagination
+     * Récupère la liste des clients avec pagination, tri et filtres
      */
-    public function paginate(int $page = 1, int $perPage = 10): array
+    public function paginate(int $page = 1, int $perPage = 10, ?string $sortBy = null, ?string $sortOrder = null, ?string $search = null, ?string $filterVille = null): array
     {
         $offset = ($page - 1) * $perPage;
         
-        $sql = "SELECT * FROM {$this->table} WHERE deleted_at IS NULL 
-                ORDER BY nom ASC, prenom ASC 
-                LIMIT ? OFFSET ?";
+        $sql = "SELECT * FROM {$this->table} WHERE deleted_at IS NULL";
+        $params = [];
         
-        $data = $this->db->fetchAll($sql, [$perPage, $offset]);
+        // Filtre ville
+        if ($filterVille) {
+            $sql .= " AND ville LIKE ?";
+            $params[] = '%' . $filterVille . '%';
+        }
+        
+        // Recherche
+        if ($search) {
+            $searchTerm = '%' . $search . '%';
+            $sql .= " AND (nom LIKE ? OR prenom LIKE ? OR email LIKE ? OR telephone LIKE ?)";
+            $params[] = $searchTerm;
+            $params[] = $searchTerm;
+            $params[] = $searchTerm;
+            $params[] = $searchTerm;
+        }
+        
+        // Tri
+        $sortBy = $sortBy ?? 'nom';
+        $sortOrder = $sortOrder ?? 'ASC';
+        $allowedColumns = ['nom', 'prenom', 'email', 'ville', 'date_creation'];
+        if (in_array($sortBy, $allowedColumns)) {
+            $sql .= " ORDER BY $sortBy $sortOrder";
+        } else {
+            $sql .= " ORDER BY nom ASC, prenom ASC";
+        }
+        
+        $sql .= " LIMIT ? OFFSET ?";
+        $params[] = $perPage;
+        $params[] = $offset;
+        
+        $data = $this->db->fetchAll($sql, $params);
         
         // Compter le total
         $countSql = "SELECT COUNT(*) FROM {$this->table} WHERE deleted_at IS NULL";
-        $total = $this->db->fetchField($countSql);
+        $countParams = [];
+        
+        if ($filterVille) {
+            $countSql .= " AND ville LIKE ?";
+            $countParams[] = '%' . $filterVille . '%';
+        }
+        
+        if ($search) {
+            $searchTerm = '%' . $search . '%';
+            $countSql .= " AND (nom LIKE ? OR prenom LIKE ? OR email LIKE ? OR telephone LIKE ?)";
+            $countParams[] = $searchTerm;
+            $countParams[] = $searchTerm;
+            $countParams[] = $searchTerm;
+            $countParams[] = $searchTerm;
+        }
+        
+        $total = $this->db->fetchField($countSql, $countParams);
         
         return [
             'data' => $data,
