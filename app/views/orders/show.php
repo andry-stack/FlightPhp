@@ -29,10 +29,22 @@
         .status-en_cours { background: #fff3cd; color: #856404; }
         .status-payee { background: #d4edda; color: #155724; }
         .status-annulee { background: #f8d7da; color: #721c24; }
+        .alert { padding: 10px 12px; border-radius: 6px; margin-bottom: 14px; }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-error { background: #f8d7da; color: #721c24; }
     </style>
 </head>
 <body>
     <div class="container">
+        <?php $flashSuccess = \app\utils\FlashHelper::get('success'); ?>
+        <?php $flashError = \app\utils\FlashHelper::get('error'); ?>
+        <?php if (!empty($flashSuccess)): ?>
+            <div class="alert alert-success"><?= htmlspecialchars($flashSuccess) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($flashError)): ?>
+            <div class="alert alert-error"><?= htmlspecialchars($flashError) ?></div>
+        <?php endif; ?>
+
         <h1>Commande #<?= $order['id'] ?></h1>
         
         <div class="toolbar">

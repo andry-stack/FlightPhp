@@ -39,6 +39,15 @@
 <body>
     <div class="container">
         <h1>Nouvelle commande</h1>
+
+        <?php $flashSuccess = \app\utils\FlashHelper::get('success'); ?>
+        <?php $flashError = \app\utils\FlashHelper::get('error'); ?>
+        <?php if (!empty($flashSuccess)): ?>
+            <div class="alert" style="background:#d4edda;color:#155724;border:1px solid #c3e6cb;"><?= htmlspecialchars($flashSuccess) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($flashError)): ?>
+            <div class="alert alert-error"><?= htmlspecialchars($flashError) ?></div>
+        <?php endif; ?>
         
         <div class="toolbar">
             <a href="/orders" class="btn btn-secondary">← Retour</a>

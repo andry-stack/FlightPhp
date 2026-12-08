@@ -3,7 +3,7 @@
 namespace app\controllers;
 
 use app\models\CategoryModel;
-use \Flight;
+use app\utils\FlashHelper;
 
 /**
  * Contrôleur pour la gestion des catégories
@@ -33,9 +33,8 @@ class CategoryController
     /**
      * Détail d'une catégorie
      */
-    public function show(string $id)
+    public function show(int $id)
     {
-        $id = (int) $id;
         $category = $this->categoryModel->find($id);
 
         if (!$category) {
@@ -56,8 +55,8 @@ class CategoryController
     public function createForm()
     {
         Flight::render('categories/create', [
-            'errors' => Flight::get('errors') ?? [],
-            'old' => Flight::get('old') ?? []
+            'errors' => FlashHelper::get('errors', []),
+            'old' => FlashHelper::get('old', [])
         ]);
     }
 
@@ -70,7 +69,7 @@ class CategoryController
 
         // Validation CSRF
         if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
             Flight::redirect('/categories/create');
             return;
         }
@@ -79,8 +78,7 @@ class CategoryController
         $errors = $this->categoryModel->validate($data);
 
         if (!empty($errors)) {
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/categories/create');
             return;
         }
@@ -88,20 +86,18 @@ class CategoryController
         // Vérifier si le nom existe déjà
         if ($this->categoryModel->nameExists($data['nom'])) {
             $errors['nom'] = 'Ce nom existe déjà';
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/categories/create');
             return;
         }
 
         try {
             $categoryId = $this->categoryModel->create($data);
-            Flight::set('success', 'Catégorie créée avec succès');
+            FlashHelper::success('Catégorie créée avec succès');
             Flight::redirect('/categories/' . $categoryId);
         } catch (\Exception $e) {
             $errors['general'] = 'Erreur lors de la création : ' . $e->getMessage();
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/categories/create');
         }
     }
@@ -109,9 +105,8 @@ class CategoryController
     /**
      * Formulaire de modification de catégorie
      */
-    public function editForm(string $id)
+    public function editForm(int $id)
     {
-        $id = (int) $id;
         $category = $this->categoryModel->find($id);
 
         if (!$category) {
@@ -120,22 +115,21 @@ class CategoryController
 
         Flight::render('categories/edit', [
             'category' => $category,
-            'errors' => Flight::get('errors') ?? [],
-            'old' => Flight::get('old') ?? $category
+            'errors' => FlashHelper::get('errors', []),
+            'old' => FlashHelper::get('old', $category)
         ]);
     }
 
     /**
      * Modification d'une catégorie
      */
-    public function update(string $id)
+    public function update(int $id)
     {
-        $id = (int) $id;
         $data = Flight::request()->data->getData();
 
         // Validation CSRF
         if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
             Flight::redirect('/categories/' . $id . '/edit');
             return;
         }
@@ -144,8 +138,7 @@ class CategoryController
         $errors = $this->categoryModel->validate($data);
 
         if (!empty($errors)) {
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/categories/' . $id . '/edit');
             return;
         }
@@ -153,20 +146,18 @@ class CategoryController
         // Vérifier si le nom existe déjà (autre catégorie)
         if ($this->categoryModel->nameExists($data['nom'], $id)) {
             $errors['nom'] = 'Ce nom existe déjà';
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/categories/' . $id . '/edit');
             return;
         }
 
         try {
             $this->categoryModel->update($id, $data);
-            Flight::set('success', 'Catégorie modifiée avec succès');
+            FlashHelper::success('Catégorie modifiée avec succès');
             Flight::redirect('/categories/' . $id);
         } catch (\Exception $e) {
             $errors['general'] = 'Erreur lors de la modification : ' . $e->getMessage();
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/categories/' . $id . '/edit');
         }
     }
@@ -174,9 +165,8 @@ class CategoryController
     /**
      * Suppression d'une catégorie
      */
-    public function delete(string $id)
+    public function delete(int $id)
     {
-        $id = (int) $id;
         $category = $this->categoryModel->find($id);
 
         if (!$category) {
@@ -186,17 +176,17 @@ class CategoryController
         // Vérifier si des articles sont associés
         $articleCount = $this->categoryModel->countArticles($id);
         if ($articleCount > 0) {
-            Flight::set('error', 'Impossible de supprimer : ' . $articleCount . ' article(s) associé(s)');
+            FlashHelper::error('Impossible de supprimer : ' . $articleCount . ' article(s) associé(s)');
             Flight::redirect('/categories/' . $id);
             return;
         }
 
         try {
             $this->categoryModel->delete($id);
-            Flight::set('success', 'Catégorie supprimée avec succès');
+            FlashHelper::success('Catégorie supprimée avec succès');
             Flight::redirect('/categories');
         } catch (\Exception $e) {
-            Flight::set('error', 'Erreur lors de la suppression');
+            FlashHelper::error('Erreur lors de la suppression');
             Flight::redirect('/categories');
         }
     }

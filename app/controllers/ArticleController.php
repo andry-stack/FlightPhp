@@ -4,7 +4,7 @@ namespace app\controllers;
 
 use app\models\ArticleModel;
 use app\models\CategoryModel;
-use \Flight;
+use app\utils\FlashHelper;
 
 /**
  * Contrôleur pour la gestion des articles
@@ -52,9 +52,8 @@ class ArticleController
     /**
      * Détail d'un article
      */
-    public function show(string $id)
+    public function show(int $id)
     {
-        $id = (int) $id;
         $article = $this->articleModel->find($id);
 
         if (!$article) {
@@ -75,8 +74,8 @@ class ArticleController
 
         Flight::render('articles/create', [
             'categories' => $categories,
-            'errors' => Flight::get('errors') ?? [],
-            'old' => Flight::get('old') ?? []
+            'errors' => FlashHelper::get('errors', []),
+            'old' => FlashHelper::get('old', [])
         ]);
     }
 
@@ -89,7 +88,7 @@ class ArticleController
 
         // Validation CSRF
         if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
             Flight::redirect('/articles/create');
             return;
         }
@@ -98,8 +97,7 @@ class ArticleController
         $errors = $this->articleModel->validate($data);
 
         if (!empty($errors)) {
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/articles/create');
             return;
         }
@@ -107,20 +105,18 @@ class ArticleController
         // Vérifier si la référence existe déjà
         if ($this->articleModel->referenceExists($data['reference'])) {
             $errors['reference'] = 'Cette référence existe déjà';
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/articles/create');
             return;
         }
 
         try {
             $articleId = $this->articleModel->create($data);
-            Flight::set('success', 'Article créé avec succès');
+            FlashHelper::success('Article créé avec succès');
             Flight::redirect('/articles/' . $articleId);
         } catch (\Exception $e) {
             $errors['general'] = 'Erreur lors de la création : ' . $e->getMessage();
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/articles/create');
         }
     }
@@ -128,9 +124,8 @@ class ArticleController
     /**
      * Formulaire de modification d'article
      */
-    public function editForm(string $id)
+    public function editForm(int $id)
     {
-        $id = (int) $id;
         $article = $this->articleModel->find($id);
 
         if (!$article) {
@@ -142,22 +137,21 @@ class ArticleController
         Flight::render('articles/edit', [
             'article' => $article,
             'categories' => $categories,
-            'errors' => Flight::get('errors') ?? [],
-            'old' => Flight::get('old') ?? $article
+            'errors' => FlashHelper::get('errors', []),
+            'old' => FlashHelper::get('old', $article)
         ]);
     }
 
     /**
      * Modification d'un article
      */
-    public function update(string $id)
+    public function update(int $id)
     {
-        $id = (int) $id;
         $data = Flight::request()->data->getData();
 
         // Validation CSRF
         if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
             Flight::redirect('/articles/' . $id . '/edit');
             return;
         }
@@ -166,8 +160,7 @@ class ArticleController
         $errors = $this->articleModel->validate($data);
 
         if (!empty($errors)) {
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/articles/' . $id . '/edit');
             return;
         }
@@ -175,20 +168,18 @@ class ArticleController
         // Vérifier si la référence existe déjà (autre article)
         if ($this->articleModel->referenceExists($data['reference'], $id)) {
             $errors['reference'] = 'Cette référence existe déjà';
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/articles/' . $id . '/edit');
             return;
         }
 
         try {
             $this->articleModel->update($id, $data);
-            Flight::set('success', 'Article modifié avec succès');
+            FlashHelper::success('Article modifié avec succès');
             Flight::redirect('/articles/' . $id);
         } catch (\Exception $e) {
             $errors['general'] = 'Erreur lors de la modification : ' . $e->getMessage();
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/articles/' . $id . '/edit');
         }
     }
@@ -196,9 +187,8 @@ class ArticleController
     /**
      * Suppression d'un article
      */
-    public function delete(string $id)
+    public function delete(int $id)
     {
-        $id = (int) $id;
         $article = $this->articleModel->find($id);
 
         if (!$article) {
@@ -207,10 +197,10 @@ class ArticleController
 
         try {
             $this->articleModel->delete($id);
-            Flight::set('success', 'Article supprimé avec succès');
+            FlashHelper::success('Article supprimé avec succès');
             Flight::redirect('/articles');
         } catch (\Exception $e) {
-            Flight::set('error', 'Erreur lors de la suppression');
+            FlashHelper::error('Erreur lors de la suppression');
             Flight::redirect('/articles');
         }
     }

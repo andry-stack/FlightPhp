@@ -5,7 +5,7 @@ namespace app\controllers;
 use app\models\OrderModel;
 use app\models\ArticleModel;
 use app\models\CustomerModel;
-use \Flight;
+use app\utils\FlashHelper;
 
 /**
  * Contrôleur pour la gestion des commandes
@@ -62,8 +62,8 @@ class OrderController
         Flight::render('orders/create', [
             'clients' => $clients,
             'articles' => $articles,
-            'errors' => Flight::get('errors') ?? [],
-            'old' => Flight::get('old') ?? []
+            'errors' => FlashHelper::get('errors', []),
+            'old' => FlashHelper::get('old', [])
         ]);
     }
 
@@ -76,7 +76,7 @@ class OrderController
         
         // Validation CSRF
         if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
             Flight::redirect('/orders/create');
             return;
         }
@@ -85,8 +85,7 @@ class OrderController
         $errors = $this->validateOrder($data);
         
         if (!empty($errors)) {
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/orders/create');
             return;
         }
@@ -116,20 +115,18 @@ class OrderController
 
         if (empty($lines)) {
             $errors['articles'] = 'Vous devez ajouter au moins un article';
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/orders/create');
             return;
         }
 
         try {
             $orderId = $this->orderModel->createWithLines($orderData, $lines);
-            Flight::set('success', 'Commande créée avec succès');
+            FlashHelper::success('Commande créée avec succès');
             Flight::redirect('/orders/' . $orderId);
         } catch (\Exception $e) {
             $errors['general'] = 'Erreur lors de la création : ' . $e->getMessage();
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
+            FlashHelper::withForm($errors, $data);
             Flight::redirect('/orders/create');
         }
     }
@@ -137,9 +134,8 @@ class OrderController
     /**
      * Détail d'une commande
      */
-    public function show(string $id)
+    public function show(int $id)
     {
-        $id = (int) $id;
         $order = $this->orderModel->findWithLines($id);
 
         if (!$order) {
@@ -161,14 +157,13 @@ class OrderController
     /**
      * Annulation d'une commande
      */
-    public function cancel(string $id)
+    public function cancel(int $id)
     {
-        $id = (int) $id;
         $data = Flight::request()->data->getData();
 
         // Validation CSRF
         if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
             Flight::redirect('/orders/' . $id);
             return;
         }
@@ -193,10 +188,10 @@ class OrderController
 
         try {
             $this->orderModel->cancel($id);
-            Flight::set('success', 'Commande annulée avec succès');
+            FlashHelper::success('Commande annulée avec succès');
             Flight::redirect('/orders/' . $id);
         } catch (\Exception $e) {
-            Flight::set('error', 'Erreur lors de l\'annulation');
+            FlashHelper::error('Erreur lors de l\'annulation');
             Flight::redirect('/orders/' . $id);
         }
     }

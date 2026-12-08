@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nouvel article - Gestion Quincaillerie</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 760px; margin: 0 auto; }
+        .card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 20px; }
+        .toolbar { margin-bottom: 15px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; display: inline-block; }
+        .btn-primary { background: #4CAF50; color: white; }
+        .btn-primary:hover { background: #45a049; }
+        .btn-secondary { background: #666; color: white; }
+        .btn-secondary:hover { background: #555; }
+        .form-group { margin-bottom: 14px; }
+        label { display: block; margin-bottom: 6px; color: #555; font-weight: bold; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        .error { color: #d32f2f; font-size: 13px; margin-top: 6px; }
+        .alert { padding: 10px; border-radius: 4px; margin-bottom: 12px; }
+        .alert-error { background: #f8d7da; color: #721c24; }
+        .actions { margin-top: 20px; display: flex; gap: 10px; }
+        .alert-success { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Créer un article</h1>
+
+        <?php $flashSuccess = \app\utils\FlashHelper::get('success'); ?>
+        <?php $flashError = \app\utils\FlashHelper::get('error'); ?>
+        <?php if (!empty($flashSuccess)): ?>
+            <div class="alert alert-success"><?= htmlspecialchars($flashSuccess) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($flashError)): ?>
+            <div class="alert alert-error"><?= htmlspecialchars($flashError) ?></div>
+        <?php endif; ?>
+
+        <div class="toolbar">
+            <a href="/articles" class="btn btn-secondary">← Retour</a>
+        </div>
+
+        <div class="card">
+            <?php if (!empty($errors['general'])): ?>
+                <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
+            <?php endif; ?>
+
+            <form method="POST" action="/articles/create">
+                <?= \app\utils\CsrfHelper::field() ?>
+
+                <div class="form-group">
+                    <label for="reference">Référence *</label>
+                    <input type="text" id="reference" name="reference" maxlength="50" required value="<?= htmlspecialchars($old['reference'] ?? '') ?>">
+                    <?php if (!empty($errors['reference'])): ?><div class="error"><?= htmlspecialchars($errors['reference']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="form-group">
+                    <label for="nom">Nom *</label>
+                    <input type="text" id="nom" name="nom" maxlength="200" required value="<?= htmlspecialchars($old['nom'] ?? '') ?>">
+                    <?php if (!empty($errors['nom'])): ?><div class="error"><?= htmlspecialchars($errors['nom']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="form-group">
+                    <label for="categorie_id">Catégorie *</label>
+                    <select id="categorie_id" name="categorie_id" required>
+                        <option value="">Sélectionner</option>
+                        <?php foreach ($categories as $category): ?>
+                            <option value="<?= (int) $category['id'] ?>" <?= (string) ($old['categorie_id'] ?? '') === (string) $category['id'] ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($category['nom']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if (!empty($errors['categorie_id'])): ?><div class="error"><?= htmlspecialchars($errors['categorie_id']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="form-group">
+                    <label for="prix_achat">Prix d'achat (€) *</label>
+                    <input type="number" id="prix_achat" name="prix_achat" min="0" step="0.01" required value="<?= htmlspecialchars((string) ($old['prix_achat'] ?? '0')) ?>">
+                    <?php if (!empty($errors['prix_achat'])): ?><div class="error"><?= htmlspecialchars($errors['prix_achat']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="form-group">
+                    <label for="prix_vente">Prix de vente (€) *</label>
+                    <input type="number" id="prix_vente" name="prix_vente" min="0" step="0.01" required value="<?= htmlspecialchars((string) ($old['prix_vente'] ?? '0')) ?>">
+                    <?php if (!empty($errors['prix_vente'])): ?><div class="error"><?= htmlspecialchars($errors['prix_vente']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="form-group">
+                    <label for="stock">Stock *</label>
+                    <input type="number" id="stock" name="stock" min="0" required value="<?= htmlspecialchars((string) ($old['stock'] ?? '0')) ?>">
+                    <?php if (!empty($errors['stock'])): ?><div class="error"><?= htmlspecialchars($errors['stock']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="form-group">
+                    <label for="stock_min">Stock minimum *</label>
+                    <input type="number" id="stock_min" name="stock_min" min="0" required value="<?= htmlspecialchars((string) ($old['stock_min'] ?? '0')) ?>">
+                    <?php if (!empty($errors['stock_min'])): ?><div class="error"><?= htmlspecialchars($errors['stock_min']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary">Créer</button>
+                    <a href="/articles" class="btn btn-secondary">Annuler</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
