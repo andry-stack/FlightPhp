@@ -35,6 +35,10 @@
         <div class="toolbar">
             <a href="/customers" class="btn">← Retour à la liste</a>
             <a href="/customers/<?= $customer['id'] ?>/edit" class="btn btn-secondary">Modifier</a>
+            <form method="POST" action="/customers/<?= (int) $customer['id'] ?>/delete" onsubmit="return confirm('Supprimer ce client ?');">
+                <?= \app\utils\CsrfHelper::field() ?>
+                <button type="submit" class="btn btn-danger">Supprimer</button>
+            </form>
         </div>
         
         <div class="card">

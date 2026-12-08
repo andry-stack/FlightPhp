@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\CategoryModel;
+use \Flight;
 
 /**
  * Contrôleur pour la gestion des catégories
@@ -32,8 +33,9 @@ class CategoryController
     /**
      * Détail d'une catégorie
      */
-    public function show(int $id)
+    public function show(string $id)
     {
+        $id = (int) $id;
         $category = $this->categoryModel->find($id);
 
         if (!$category) {
@@ -107,8 +109,9 @@ class CategoryController
     /**
      * Formulaire de modification de catégorie
      */
-    public function editForm(int $id)
+    public function editForm(string $id)
     {
+        $id = (int) $id;
         $category = $this->categoryModel->find($id);
 
         if (!$category) {
@@ -125,8 +128,9 @@ class CategoryController
     /**
      * Modification d'une catégorie
      */
-    public function update(int $id)
+    public function update(string $id)
     {
+        $id = (int) $id;
         $data = Flight::request()->data->getData();
 
         // Validation CSRF
@@ -170,8 +174,9 @@ class CategoryController
     /**
      * Suppression d'une catégorie
      */
-    public function delete(int $id)
+    public function delete(string $id)
     {
+        $id = (int) $id;
         $category = $this->categoryModel->find($id);
 
         if (!$category) {

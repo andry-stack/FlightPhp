@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\models\OrderModel;
 use app\models\ArticleModel;
 use app\models\CustomerModel;
+use \Flight;
 
 /**
  * Contrôleur pour la gestion des commandes
@@ -136,8 +137,9 @@ class OrderController
     /**
      * Détail d'une commande
      */
-    public function show(int $id)
+    public function show(string $id)
     {
+        $id = (int) $id;
         $order = $this->orderModel->findWithLines($id);
 
         if (!$order) {
@@ -159,8 +161,9 @@ class OrderController
     /**
      * Annulation d'une commande
      */
-    public function cancel(int $id)
+    public function cancel(string $id)
     {
+        $id = (int) $id;
         $data = Flight::request()->data->getData();
 
         // Validation CSRF

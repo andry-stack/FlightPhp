@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\UserModel;
 use flight\Engine;
+use \Flight;
 
 /**
  * Contrôleur pour l'authentification

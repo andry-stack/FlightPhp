@@ -39,7 +39,7 @@ class UserModel extends Model
     public function login(string $email, string $password): ?array
     {
         $sql = "SELECT * FROM {$this->table} WHERE email = ? AND actif = 1 AND deleted_at IS NULL";
-        $user = $this->db->fetchRow($sql, [$email]);
+        $user = $this->fetchOne($sql, [$email]);
         
         if ($user && password_verify($password, $user['password_hash'])) {
             // Supprimer le hash du tableau avant de retourner
@@ -59,8 +59,7 @@ class UserModel extends Model
         if ($this->softDelete) {
             $sql .= " AND deleted_at IS NULL";
         }
-        $result = $this->db->fetchRow($sql, [$email]);
-        return $result ?: null;
+        return $this->fetchOne($sql, [$email]);
     }
 
     /**
@@ -90,8 +89,8 @@ class UserModel extends Model
     {
         $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
         $sql = "UPDATE {$this->table} SET password_hash = ? WHERE {$this->primaryKey} = ?";
-        $this->db->runQuery($sql, [$passwordHash, $id]);
-        return $this->db->rowCount() > 0;
+        $statement = $this->db->runQuery($sql, [$passwordHash, $id]);
+        return $statement->rowCount() > 0;
     }
 
     /**
@@ -100,8 +99,8 @@ class UserModel extends Model
     public function changeRole(int $id, string $role): bool
     {
         $sql = "UPDATE {$this->table} SET role = ? WHERE {$this->primaryKey} = ?";
-        $this->db->runQuery($sql, [$role, $id]);
-        return $this->db->rowCount() > 0;
+        $statement = $this->db->runQuery($sql, [$role, $id]);
+        return $statement->rowCount() > 0;
     }
 
     /**
@@ -110,8 +109,8 @@ class UserModel extends Model
     public function deactivate(int $id): bool
     {
         $sql = "UPDATE {$this->table} SET actif = 0 WHERE {$this->primaryKey} = ?";
-        $this->db->runQuery($sql, [$id]);
-        return $this->db->rowCount() > 0;
+        $statement = $this->db->runQuery($sql, [$id]);
+        return $statement->rowCount() > 0;
     }
 
     /**
@@ -120,8 +119,8 @@ class UserModel extends Model
     public function activate(int $id): bool
     {
         $sql = "UPDATE {$this->table} SET actif = 1 WHERE {$this->primaryKey} = ?";
-        $this->db->runQuery($sql, [$id]);
-        return $this->db->rowCount() > 0;
+        $statement = $this->db->runQuery($sql, [$id]);
+        return $statement->rowCount() > 0;
     }
 
     /**
@@ -152,7 +151,7 @@ class UserModel extends Model
         $sql = "SELECT id FROM {$this->table} 
                 WHERE reset_token = ? AND reset_token_expires > datetime('now') AND deleted_at IS NULL";
         
-        $user = $this->db->fetchRow($sql, [$token]);
+        $user = $this->fetchOne($sql, [$token]);
         
         if (!$user) {
             return false;
@@ -164,9 +163,9 @@ class UserModel extends Model
                 SET password_hash = ?, reset_token = NULL, reset_token_expires = NULL 
                 WHERE id = ?";
         
-        $this->db->runQuery($sql, [$passwordHash, $user['id']]);
-        
-        return $this->db->rowCount() > 0;
+        $statement = $this->db->runQuery($sql, [$passwordHash, $user['id']]);
+
+        return $statement->rowCount() > 0;
     }
 
     /**

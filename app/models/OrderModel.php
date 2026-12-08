@@ -67,7 +67,7 @@ class OrderModel extends Model
                 LEFT JOIN users u ON c.utilisateur_id = u.id
                 WHERE c.id = ? AND c.deleted_at IS NULL";
         
-        $order = $this->db->fetchRow($sql, [$id]);
+        $order = $this->fetchOne($sql, [$id]);
         
         if (!$order) {
             return null;
@@ -154,8 +154,8 @@ class OrderModel extends Model
     public function updateStatus(int $id, string $status): bool
     {
         $sql = "UPDATE {$this->table} SET statut = ? WHERE {$this->primaryKey} = ?";
-        $this->db->runQuery($sql, [$status, $id]);
-        return $this->db->rowCount() > 0;
+        $statement = $this->db->runQuery($sql, [$status, $id]);
+        return $statement->rowCount() > 0;
     }
 
     /**
@@ -208,7 +208,12 @@ class OrderModel extends Model
                 AND deleted_at IS NULL
                 AND $dateCondition";
         
-        return $this->db->fetchRow($sql);
+        $stats = $this->fetchOne($sql);
+        if ($stats === null) {
+            throw new \UnexpectedValueException('Les statistiques de ventes sont introuvables.');
+        }
+
+        return $stats;
     }
 
     /**

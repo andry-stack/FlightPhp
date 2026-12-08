@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use \Flight;
 
 /**
  * Contrôleur pour la gestion du profil utilisateur

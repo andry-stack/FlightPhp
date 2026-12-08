@@ -11,19 +11,22 @@ use flight\Engine;
  */
 class AuthMiddleware
 {
-    public function before(Engine $app)
+    private Engine $app;
+
+    public function __construct(Engine $app)
     {
-        // Démarrer la session si non démarrée
-        if (session_status() === PHP_SESSION_NONE) {
+        $this->app = $app;
+    }
+
+    public function before(array $params): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
             session_start();
         }
 
-        // Vérifier si l'utilisateur est connecté
         if (!isset($_SESSION['user_id'])) {
-            Flight::redirect('/login');
-            return false;
+            $this->app->response()->header('Location', '/login');
+            $this->app->halt(302, '', true);
         }
-
-        return true;
     }
 }

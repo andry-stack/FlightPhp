@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\ArticleModel;
 use app\models\CategoryModel;
+use \Flight;
 
 /**
  * Contrôleur pour la gestion des articles
@@ -51,8 +52,9 @@ class ArticleController
     /**
      * Détail d'un article
      */
-    public function show(int $id)
+    public function show(string $id)
     {
+        $id = (int) $id;
         $article = $this->articleModel->find($id);
 
         if (!$article) {
@@ -126,8 +128,9 @@ class ArticleController
     /**
      * Formulaire de modification d'article
      */
-    public function editForm(int $id)
+    public function editForm(string $id)
     {
+        $id = (int) $id;
         $article = $this->articleModel->find($id);
 
         if (!$article) {
@@ -147,8 +150,9 @@ class ArticleController
     /**
      * Modification d'un article
      */
-    public function update(int $id)
+    public function update(string $id)
     {
+        $id = (int) $id;
         $data = Flight::request()->data->getData();
 
         // Validation CSRF
@@ -192,8 +196,9 @@ class ArticleController
     /**
      * Suppression d'un article
      */
-    public function delete(int $id)
+    public function delete(string $id)
     {
+        $id = (int) $id;
         $article = $this->articleModel->find($id);
 
         if (!$article) {

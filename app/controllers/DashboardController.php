@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\OrderModel;
 use app\models\ArticleModel;
+use \Flight;
 
 /**
  * Contrôleur pour le tableau de bord
