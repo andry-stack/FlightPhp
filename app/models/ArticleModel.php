@@ -12,9 +12,9 @@ class ArticleModel extends Model
     protected bool $softDelete = true;
 
     /**
-     * Récupère les articles avec pagination
+     * Récupère les articles avec pagination, tri, recherche et filtres
      */
-    public function paginate(int $page = 1, int $perPage = 10, ?int $categoryId = null): array
+    public function paginate(int $page = 1, int $perPage = 10, ?int $categoryId = null, ?string $sortBy = null, ?string $sortOrder = null, ?string $search = null, ?string $filterStock = null): array
     {
         $offset = ($page - 1) * $perPage;
         
@@ -31,7 +31,32 @@ class ArticleModel extends Model
             $params[] = $categoryId;
         }
         
-        $sql .= " ORDER BY a.nom ASC LIMIT ? OFFSET ?";
+        // Filtre stock
+        if ($filterStock === 'low') {
+            $sql .= " AND a.stock < a.stock_min";
+        } elseif ($filterStock === 'out') {
+            $sql .= " AND a.stock = 0";
+        }
+        
+        // Recherche
+        if ($search) {
+            $searchTerm = '%' . $search . '%';
+            $sql .= " AND (a.nom LIKE ? OR a.reference LIKE ?)";
+            $params[] = $searchTerm;
+            $params[] = $searchTerm;
+        }
+        
+        // Tri
+        $sortBy = $sortBy ?? 'nom';
+        $sortOrder = $sortOrder ?? 'ASC';
+        $allowedColumns = ['nom', 'reference', 'prix_vente', 'stock', 'date_creation'];
+        if (in_array($sortBy, $allowedColumns)) {
+            $sql .= " ORDER BY a.$sortBy $sortOrder";
+        } else {
+            $sql .= " ORDER BY a.nom ASC";
+        }
+        
+        $sql .= " LIMIT ? OFFSET ?";
         $params[] = $perPage;
         $params[] = $offset;
         
@@ -39,10 +64,27 @@ class ArticleModel extends Model
         
         // Compter le total
         $countSql = "SELECT COUNT(*) FROM {$this->table} WHERE deleted_at IS NULL";
+        $countParams = [];
+        
         if ($categoryId !== null) {
             $countSql .= " AND categorie_id = ?";
+            $countParams[] = $categoryId;
         }
-        $total = $this->db->fetchField($countSql, $categoryId !== null ? [$categoryId] : []);
+        
+        if ($filterStock === 'low') {
+            $countSql .= " AND stock < stock_min";
+        } elseif ($filterStock === 'out') {
+            $countSql .= " AND stock = 0";
+        }
+        
+        if ($search) {
+            $searchTerm = '%' . $search . '%';
+            $countSql .= " AND (nom LIKE ? OR reference LIKE ?)";
+            $countParams[] = $searchTerm;
+            $countParams[] = $searchTerm;
+        }
+        
+        $total = $this->db->fetchField($countSql, $countParams);
         
         return [
             'data' => $data,

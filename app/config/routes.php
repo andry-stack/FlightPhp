@@ -5,6 +5,9 @@ use app\controllers\AuthController;
 use app\controllers\CustomerController;
 use app\controllers\OrderController;
 use app\controllers\DashboardController;
+use app\controllers\ArticleController;
+use app\controllers\CategoryController;
+use app\controllers\ProfileController;
 use app\middlewares\SecurityHeadersMiddleware;
 use flight\Engine;
 use flight\net\Router;
@@ -13,6 +16,11 @@ use flight\net\Router;
  * @var Router $router 
  * @var Engine $app
  */
+
+// Page 404 personnalisée
+Flight::map('notFound', function() {
+    Flight::render('404');
+});
 
 // This wraps all routes in the group with the SecurityHeadersMiddleware
 $router->group('', function(Router $router) use ($app) {
@@ -49,6 +57,28 @@ $router->group('', function(Router $router) use ($app) {
 
 	// Route tableau de bord (A - andry-stack)
 	$router->get('/dashboard', [ DashboardController::class, 'index' ]);
+
+	// Route profil (B - Ranton1704)
+	$router->get('/profile', [ ProfileController::class, 'index' ]);
+	$router->post('/profile/change-password', [ ProfileController::class, 'changePassword' ]);
+
+	// Routes articles (B - Ranton1704)
+	$router->get('/articles', [ ArticleController::class, 'index' ]);
+	$router->get('/articles/create', [ ArticleController::class, 'createForm' ]);
+	$router->post('/articles/create', [ ArticleController::class, 'create' ]);
+	$router->get('/articles/@id:[0-9]', [ ArticleController::class, 'show' ]);
+	$router->get('/articles/@id:[0-9]/edit', [ ArticleController::class, 'editForm' ]);
+	$router->post('/articles/@id:[0-9]/edit', [ ArticleController::class, 'update' ]);
+	$router->post('/articles/@id:[0-9]/delete', [ ArticleController::class, 'delete' ]);
+
+	// Routes catégories (B - Ranton1704)
+	$router->get('/categories', [ CategoryController::class, 'index' ]);
+	$router->get('/categories/create', [ CategoryController::class, 'createForm' ]);
+	$router->post('/categories/create', [ CategoryController::class, 'create' ]);
+	$router->get('/categories/@id:[0-9]', [ CategoryController::class, 'show' ]);
+	$router->get('/categories/@id:[0-9]/edit', [ CategoryController::class, 'editForm' ]);
+	$router->post('/categories/@id:[0-9]/edit', [ CategoryController::class, 'update' ]);
+	$router->post('/categories/@id:[0-9]/delete', [ CategoryController::class, 'delete' ]);
 
 	$router->group('/api', function() use ($router) {
 		$router->get('/users', [ ApiExampleController::class, 'getUsers' ]);
