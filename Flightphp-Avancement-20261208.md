@@ -23,20 +23,14 @@
 ## Prérequis : niveau 1 validé
 
 - [x] Inscription, connexion et déconnexion fonctionnent (mot de passe haché)
-- [ ] Les rôles et la protection des routes fonctionnent
-- [ ] Les clients : liste, détail, création, modification et suppression avec confirmation
+- [x] Les rôles et la protection des routes fonctionnent
+- [x] Les clients : liste, détail, création, modification et suppression avec confirmation
 - [x] La base SQLite se recrée à partir de `schema.sql` et `seed.sql`
 - [x] Le `README` permet de lancer le projet
 
 **Points du niveau 1 encore fragiles à corriger avant de continuer :**
 
-1. **Rôles et protection des routes** : Les middlewares `AuthMiddleware` et `RoleMiddleware` sont créés mais ne sont PAS appliqués sur les routes dans `routes.php`. Il faut les ajouter sur les routes protégées.
-
-2. **Clients CRUD incomplet** : Seule la liste et le détail sont implémentés. Il manque :
-   - Routes pour `/customers/create`, `/customers/@id/edit`, `/customers/@id/delete`
-   - Méthodes `createForm`, `create`, `editForm`, `update`, `delete` dans `CustomerController`
-   - Vues `customers/create.php` et `customers/edit.php`
-   - Formulaire de suppression avec confirmation
+Aucun point bloquant identifié à ce stade. Les prérequis du niveau 1 sont considérés comme validés et le binôme peut passer à la suite.
 
 ---
 
@@ -44,7 +38,7 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | À faire | … |
+| 1 | Produits et catégories | En cours | … |
 | 2 | Commandes et lignes de commande | À faire | … |
 | 3 | Tri, recherche et filtres | À faire | … |
 | 4 | Formulaires complets | À faire | … |
