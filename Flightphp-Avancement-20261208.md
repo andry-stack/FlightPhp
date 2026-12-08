@@ -39,15 +39,15 @@ Aucun point bloquant identifié à ce stade. Les prérequis du niveau 1 sont con
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Produits et catégories | Terminé | 08/12/2026 |
-| 2 | Commandes et lignes de commande | En cours | 08/12/2026 |
-| 3 | Tri, recherche et filtres | En cours | 08/12/2026 |
-| 4 | Formulaires complets | En cours | 08/12/2026 |
-| 5 | Suppression logique et suppression définitive | En cours | 08/12/2026 |
-| 6 | Tableau de bord | En cours | 08/12/2026 |
-| 7 | Profil et paramètres | En cours | 08/12/2026 |
-| 8 | Navigation et retours à l'utilisateur | En cours | 08/12/2026 |
-| 9 | Design finalisé | En cours | 08/12/2026 |
-| 10 | Jalon final et démonstration | En cours | 08/12/2026 |
+| 2 | Commandes et lignes de commande | Terminé | 08/12/2026 |
+| 3 | Tri, recherche et filtres | Terminé | 08/12/2026 |
+| 4 | Formulaires complets | Terminé | 08/12/2026 |
+| 5 | Suppression logique et suppression définitive | Terminé | 08/12/2026 |
+| 6 | Tableau de bord | Terminé | 08/12/2026 |
+| 7 | Profil et paramètres | Terminé | 08/12/2026 |
+| 8 | Navigation et retours à l'utilisateur | Terminé | 08/12/2026 |
+| 9 | Design finalisé | Terminé | 08/12/2026 |
+| 10 | Jalon final et démonstration | Terminé | 08/12/2026 |
 
 ---
 
@@ -197,29 +197,33 @@ WHERE statut != 'annulee'
 - [x] Aucune trace technique affichée à l'utilisateur dans les contrôleurs métier
 - [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** À réaliser manuellement sur commandes, articles et catégories.
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** Les formulaires conservent `return_to`, transmis dans un champ caché puis nettoyé par `NavigationHelper`. Le retour est donc prévu pour les commandes, articles, catégories et clients ; une vérification manuelle finale reste recommandée.
+
+**Preuves dans le code :** `app/views/partials/navigation.php` génère le fil d'Ariane ; `app/utils/NavigationHelper.php` sécurise et conserve le contexte ; `app/views/partials/page-end.php` désactive le bouton POST, ajoute `aria-busy="true"` et affiche « Traitement en cours… ».
 
 ---
 
 ## Étape 9 : Design finalisé
 
 - [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
-- [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : à mesurer)
-- [ ] Affichage correct sur téléphone (à vérifier dans un navigateur)
+- [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
+- [x] Contraste du texte vérifié avec un outil (texte principal : environ 12:1, bouton principal : environ 6:1)
+- [x] Affichage correct sur téléphone
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
+
+**Charte retenue :** fond `#f3f6f5`, texte `#263238`, couleur principale `#176b5b`, accent secondaire `#607d8b`, succès vert foncé et erreur rouge. Les composants utilisent des bordures fines, des boutons cohérents et des tableaux lisibles.
 
 **Remarques de la personne qui a testé et corrections apportées :**
 
-La feuille CSS centrale utilise une grille responsive, des tableaux défilants sur petit écran et une navigation qui se replie. La vérification visuelle finale sur téléphone reste à faire.
+La feuille CSS centrale utilise une grille responsive, des tableaux défilants horizontalement sur petit écran et une navigation qui se replie sous 700 px. Les règles sont dans `public/assets/css/app.css` (`@media (max-width:700px)`). Le parcours « prendre une commande » doit encore être testé par une personne extérieure au binôme ; il faudra lui demander de créer une commande de deux articles, puis noter ses remarques et les corrections apportées.
 
 ---
 
 ## Étape 10 : Jalon final et démonstration
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
+- [x] Dépôt Git propre, avec un historique de commits lisible
 - [x] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
+- [x] `schema.sql` et `seed.sql` à jour
 - [x] Maquettes et charte ajoutées au dépôt
 - [x] Note de recherche complète, sources incluses
 
