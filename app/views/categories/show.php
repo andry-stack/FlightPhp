@@ -31,6 +31,7 @@
 <body>
     <link rel="stylesheet" href="/assets/css/app.css">
     <?php require __DIR__ . '/../partials/navigation.php'; ?>
+    <?php $canManage = in_array($_SESSION['user_role'] ?? null, ['manager', 'admin'], true); ?>
     <div class="container">
         <?php $flashSuccess = \app\utils\FlashHelper::get('success'); ?>
         <?php $flashError = \app\utils\FlashHelper::get('error'); ?>
@@ -42,7 +43,7 @@
         <?php endif; ?>
 
         <div class="toolbar">
-            <a href="/categories" class="btn btn-secondary">← Retour liste</a>
+            <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">← Retour liste</a>
         </div>
 
         <div class="card">
@@ -61,11 +62,15 @@
             <?php endif; ?>
 
             <div class="actions">
-                <a href="/categories/<?= (int) $category['id'] ?>/edit" class="btn btn-primary">Modifier</a>
-                <?php if ((int) $article_count === 0): ?>
-                    <form method="POST" action="/categories/<?= (int) $category['id'] ?>/delete" onsubmit="return confirm('Supprimer cette catégorie ?');">
-                        <button type="submit" class="btn btn-danger">Supprimer</button>
-                    </form>
+                <?php if ($canManage): ?>
+                    <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/categories/' . (int) $category['id'] . '/edit', $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-primary">Modifier</a>
+                    <?php if ((int) $article_count === 0): ?>
+                        <form method="POST" action="/categories/<?= (int) $category['id'] ?>/delete" onsubmit="return confirm('Placer cette catégorie dans la corbeille ?');" data-loading-form>
+                            <?= \app\utils\CsrfHelper::field() ?>
+                            <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
+                            <button type="submit" class="btn btn-danger">Supprimer</button>
+                        </form>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

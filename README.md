@@ -56,7 +56,7 @@ Ouvrez http://localhost:8080 dans votre navigateur.
 - Inscription avec hachage de mot de passe
 - Connexion avec vérification
 - Déconnexion
-- Mot de passe oublié (réinitialisation par email)
+- Mot de passe oublié (jeton de réinitialisation; le lien est affiché en environnement de développement)
 - Changement de mot de passe (avec vérification de l'ancien)
 
 ### Gestion des clients
@@ -77,20 +77,31 @@ Ouvrez http://localhost:8080 dans votre navigateur.
 - Gestion du stock et stock minimum
 
 ### Gestion des catégories
-- Liste avec pagination
+- Liste
 - CRUD complet
 - Vérification des articles associés avant suppression
 
+### Corbeille
+- Suppression logique des clients, articles, catégories, commandes, utilisateurs et dépenses
+- Consultation et suppression définitive réservées au rôle administrateur
+- Les clés étrangères empêchent la purge d'éléments encore référencés
+
 ### Tableau de bord
-- Ventes du jour et du mois
+- Ventes du jour et par période sélectionnée
+- Commandes en attente
 - Top 10 articles les plus vendus
 - Liste des articles en stock bas
 - Commandes récentes
 - Graphiques (Chart.js)
 
 ### Profil utilisateur
-- Affichage des informations personnelles
-- Changement de mot de passe
+- Modification du nom et de l'adresse e-mail
+- Changement de mot de passe avec vérification de l'ancien
+
+### Recherche et filtres
+- Recherche temporisée sur les listes de clients, articles et commandes
+- Filtres de catégorie et de stock pour les articles
+- Période, statut et recherche pour les commandes, avec conservation des critères dans l'URL
 
 ### Sécurité
 - Protection CSRF (token consommé côté serveur)
@@ -110,7 +121,7 @@ La syntaxe PHP de l'application peut être vérifiée avec :
 find app public -name '*.php' -print0 | xargs -0 -n1 php -l
 ```
 
-Le scénario de fumée des commandes et du tableau de bord est disponible ici :
+Le scénario de fumée des commandes et du tableau de bord est disponible ici (il initialise et remplace la base `database.sqlite`; exécutez-le uniquement sur une base de test isolée) :
 ```bash
 bash app/commands/smoke_test_orders_dashboard.sh
 ```
@@ -124,10 +135,10 @@ project-root/
 │
 ├── app/
 │   ├── config/          # Configuration (config.php, services.php, routes.php)
-│   ├── controllers/     # Contrôleurs (Auth, Customer, Order, Article, Category, Profile, Dashboard)
+│   ├── controllers/     # Contrôleurs (Auth, Customer, Order, Article, Category, Profile, Dashboard, Admin)
 │   ├── middlewares/     # Middlewares (Auth, Role)
-│   ├── models/          # Modèles (Model, User, Customer, Order, Article, Category, AuditLog, Expense)
-│   ├── utils/           # Helpers (CsrfHelper)
+│   ├── models/          # Modèles (Model, User, Customer, Order, Article, Category, Trash, AuditLog, Expense)
+│   ├── utils/           # Helpers (CsrfHelper, FlashHelper, NavigationHelper)
 │   └── views/           # Vues (auth, customers, orders, articles, categories, profile, dashboard)
 │
 ├── database/            # Scripts SQL (schema.sql, seed.sql)
@@ -141,9 +152,9 @@ project-root/
 ## Utilisateurs de test
 
 Le script `seed.sql` crée les utilisateurs suivants :
-- **admin@quincaillerie.com** / password123 (Administrateur)
-- **manager@quincaillerie.com** / password123 (Gestionnaire)
-- **user@quincaillerie.com** / password123 (Vendeur)
+- **admin@quincaillerie.com** / password (Administrateur)
+- **manager@quincaillerie.com** / password (Gestionnaire)
+- **vendeur@quincaillerie.com** / password (Vendeur)
 
 ## Nettoyage
 

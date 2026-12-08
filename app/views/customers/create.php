@@ -11,6 +11,7 @@ $escape = static function ($value): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nouveau client - Gestion Quincaillerie</title>
+    <link rel="stylesheet" href="/assets/css/app.css">
     <style>
         body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
         .container { max-width: 700px; margin: 0 auto; background: white; padding: 24px; border-radius: 8px; }
@@ -24,14 +25,16 @@ $escape = static function ($value): string {
     </style>
 </head>
 <body>
-    <main class="container">
+    <?php require __DIR__ . '/../partials/navigation.php'; ?>
+    <div class="container">
         <h1>Nouveau client</h1>
         <?php if (isset($errors['general'])): ?>
             <p class="error"><?= $escape($errors['general']) ?></p>
         <?php endif; ?>
 
-        <form method="POST" action="/customers/create">
+        <form method="POST" action="/customers/create" data-loading-form>
             <?= \app\utils\CsrfHelper::field() ?>
+            <input type="hidden" name="return_to" value="<?= $escape($return_to ?? '/customers') ?>">
             <?php foreach ([
                 'nom' => 'Nom',
                 'prenom' => 'Prénom',
@@ -67,9 +70,10 @@ $escape = static function ($value): string {
 
             <div class="actions">
                 <button class="btn" type="submit">Créer le client</button>
-                <a class="btn btn-secondary" href="/customers">Annuler</a>
+                <a class="btn btn-secondary" href="<?= $escape($return_to ?? '/customers') ?>">Annuler</a>
             </div>
         </form>
-    </main>
+    </div>
+    <?php require __DIR__ . '/../partials/page-end.php'; ?>
 </body>
 </html>

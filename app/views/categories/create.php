@@ -43,7 +43,7 @@
         <?php endif; ?>
 
         <div class="toolbar">
-            <a href="/categories" class="btn btn-secondary">← Retour</a>
+            <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">← Retour</a>
         </div>
 
         <div class="card">
@@ -51,8 +51,9 @@
                 <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
             <?php endif; ?>
 
-            <form method="POST" action="/categories/create">
+            <form method="POST" action="/categories/create" data-loading-form>
                 <?= \app\utils\CsrfHelper::field() ?>
+                <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-group">
                     <label for="nom">Nom *</label>
@@ -67,7 +68,7 @@
 
                 <div class="actions">
                     <button type="submit" class="btn btn-primary">Créer</button>
-                    <a href="/categories" class="btn btn-secondary">Annuler</a>
+                    <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">Annuler</a>
                 </div>
             </form>
         </div>

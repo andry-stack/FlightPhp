@@ -42,7 +42,7 @@
         <?php endif; ?>
 
         <div class="toolbar">
-            <a href="/articles" class="btn btn-secondary">← Retour</a>
+            <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">← Retour</a>
         </div>
 
         <div class="card">
@@ -50,8 +50,9 @@
                 <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
             <?php endif; ?>
 
-            <form method="POST" action="/articles/create">
+            <form method="POST" action="/articles/create" data-loading-form>
                 <?= \app\utils\CsrfHelper::field() ?>
+                <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-group">
                     <label for="reference">Référence *</label>
@@ -63,6 +64,12 @@
                     <label for="nom">Nom *</label>
                     <input type="text" id="nom" name="nom" maxlength="200" required value="<?= htmlspecialchars($old['nom'] ?? '') ?>">
                     <?php if (!empty($errors['nom'])): ?><div class="error"><?= htmlspecialchars($errors['nom']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="4"><?= htmlspecialchars($old['description'] ?? '') ?></textarea>
+                    <?php if (!empty($errors['description'])): ?><div class="error"><?= htmlspecialchars($errors['description']) ?></div><?php endif; ?>
                 </div>
 
                 <div class="form-group">
@@ -104,7 +111,7 @@
 
                 <div class="actions">
                     <button type="submit" class="btn btn-primary">Créer</button>
-                    <a href="/articles" class="btn btn-secondary">Annuler</a>
+                    <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">Annuler</a>
                 </div>
             </form>
         </div>

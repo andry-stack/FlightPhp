@@ -50,10 +50,11 @@
         <h1>Commande #<?= $order['id'] ?></h1>
         
         <div class="toolbar">
-            <a href="/orders" class="btn">← Retour à la liste</a>
+            <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn">← Retour à la liste</a>
             <?php if ($order['statut'] === 'en_cours' && ($_SESSION['user_role'] === 'manager' || $_SESSION['user_role'] === 'admin')): ?>
                 <form method="POST" action="/orders/<?= $order['id'] ?>/cancel" id="cancelForm" onsubmit="return confirm('Annuler cette commande ? Le stock sera restauré.');">
                     <?= \app\utils\CsrfHelper::field() ?>
+                    <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
                     <button type="submit" class="btn btn-danger" id="cancelBtn">Annuler la commande</button>
                 </form>
                 <script>
@@ -79,6 +80,14 @@
                         }, 5000);
                     });
                 </script>
+            <?php endif; ?>
+            <?php if ($order['statut'] === 'annulee' && in_array($_SESSION['user_role'] ?? null, ['manager', 'admin'], true)): ?>
+                <form method="POST" action="/orders/<?= (int) $order['id'] ?>/delete"
+                      onsubmit="return confirm('Placer cette commande annulée dans la corbeille ?');" data-loading-form>
+                    <?= \app\utils\CsrfHelper::field() ?>
+                    <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="submit" class="btn btn-secondary">Archiver la commande</button>
+                </form>
             <?php endif; ?>
         </div>
         

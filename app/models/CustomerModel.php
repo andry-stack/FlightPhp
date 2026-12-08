@@ -39,8 +39,11 @@ class CustomerModel extends Model
         
         // Tri
         $sortBy = $sortBy ?? 'nom';
-        $sortOrder = $sortOrder ?? 'ASC';
-        $allowedColumns = ['nom', 'prenom', 'email', 'ville', 'date_creation'];
+        $sortOrder = strtoupper($sortOrder ?? 'ASC');
+        if (!in_array($sortOrder, ['ASC', 'DESC'], true)) {
+            $sortOrder = 'ASC';
+        }
+        $allowedColumns = ['nom', 'prenom', 'email', 'ville', 'created_at'];
         if (in_array($sortBy, $allowedColumns)) {
             $sql .= " ORDER BY $sortBy $sortOrder";
         } else {

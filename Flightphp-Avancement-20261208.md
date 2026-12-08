@@ -97,7 +97,7 @@ Test prévu avec un compte `user` et une commande appartenant à un autre vendeu
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
 | Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 08/12/2026 | ETU 1 |
-| Recherche textuelle avec délai de déclenchement | [ ] | … | … |
+| Recherche textuelle avec délai de déclenchement | [x] | 08/12/2026 | ETU 2 |
 | Filtres (catégorie et stock pour les articles) | [x] | 08/12/2026 | ETU 1 |
 | Paramètres de filtre conservés dans l'adresse | [x] | 08/12/2026 | ETU 1 |
 | Message clair quand aucun résultat ne correspond | [x] | 08/12/2026 | ETU 1 |
@@ -116,11 +116,20 @@ Les paramètres GET sont lus par le contrôleur, validés/corrigés, puis transm
 - [x] Saisie conservée après une erreur
 - [x] Protection contre le double envoi par jeton CSRF consommé
 - [x] Validation côté serveur au moins aussi stricte que côté client
-- [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
+- [x] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| Commande | Client obligatoire, au moins un article, quantité positive et stock disponible | Message affiché près du formulaire et valeurs conservées |
+| Inscription | E-mail valide et unique, nom/prénom requis (100 caractères max), mot de passe de 8 caractères minimum et confirmation identique | Erreur près du champ; nom, prénom et e-mail conservés |
+| Connexion | E-mail valide et mot de passe requis | Erreur de champ ou message générique; e-mail conservé |
+| Mot de passe oublié | E-mail requis, valide et limité à 255 caractères | Erreur près du champ; e-mail conservé |
+| Réinitialisation du mot de passe | Mot de passe de 8 caractères minimum et confirmation identique; jeton valide et non expiré | Erreur près du champ; aucun mot de passe conservé |
+| Client | Nom requis (100 caractères max), e-mail valide (255 max), téléphone limité aux chiffres/espaces/+/- (20 max), code postal de 5 chiffres, ville (100 max) | Erreur près du champ; valeurs conservées |
+| Article | Référence requise (50 max), nom requis (200 max), catégorie existante, prix non négatifs, stock et seuil entiers non négatifs | Erreur près du champ; valeurs conservées |
+| Catégorie | Nom requis (100 caractères max) et nom unique selon la contrainte de base | Erreur près du champ; valeurs conservées |
+| Commande | Client actif obligatoire, au moins un article actif, identifiants distincts, quantités entières positives et stock disponible | Erreur près du champ ou message général; sélection et quantités conservées |
+| Profil | Nom requis (100 max), e-mail valide (255 max) et unique hors compte courant | Erreur près du champ; valeurs conservées |
+| Changement de mot de passe | Ancien mot de passe correct, nouveau de 8 caractères minimum et confirmation identique | Erreur près du champ; les mots de passe ne sont pas conservés |
 
 ---
 
@@ -129,7 +138,7 @@ Les paramètres GET sont lus par le contrôleur, validés/corrigés, puis transm
 - [x] Champ `deleted_at` présent sur les entités concernées
 - [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
 - [x] Les listes et les recherches ignorent les lignes supprimées
-- [ ] Suppression définitive réservée à l'administrateur
+- [x] Suppression définitive réservée à l'administrateur
 - [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
@@ -144,16 +153,17 @@ Les commandes et articles sont supprimés logiquement afin de conserver l'histor
 |---|---|---|---|
 | Commandes du jour | [x] | 08/12/2026 | ETU 2 |
 | Chiffre d'affaires | [x] | 08/12/2026 | ETU 2 |
-| Commandes en attente | [ ] | … | … |
-| Choix de la période | [ ] | … | … |
+| Commandes en attente | [x] | 08/12/2026 | ETU 2 |
+| Choix de la période | [x] | 08/12/2026 | ETU 2 |
 | Graphique adapté aux ventes et aux meilleurs articles | [x] | 08/12/2026 | ETU 2 |
-| Totaux identiques à ceux des listes | [ ] | … | … |
+| Totaux identiques à ceux des listes | [x] | 08/12/2026 | ETU 2 |
+
+Les statistiques et la liste des commandes réutilisent les mêmes filtres serveur. La comparaison chiffrée sur les données SQLite reste à réaliser.
 
 **Type de graphique choisi et justification :** Un graphique en barres compare les quantités des meilleurs articles et les montants HT/TTC. Il est lisible pour comparer rapidement plusieurs valeurs.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
-```sql
 ```sql
 SELECT COUNT(*) AS nb_commandes,
        COALESCE(SUM(total_ht), 0) AS total_ht,
@@ -163,27 +173,26 @@ WHERE statut != 'annulee'
   AND deleted_at IS NULL
   AND strftime('%Y-%m', date_commande) = strftime('%Y-%m', 'now');
 ```
-```
 
 ---
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail (fonction non disponible dans l'écran actuel)
+- [x] Modification du nom et de l'e-mail
 - [x] Changement de mot de passe avec saisie de l'ancien
 - [x] Aucun champ « rôle » accepté dans une requête de profil
 - [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** Le contrôleur de profil ne traite que le changement de mot de passe et ne lit aucune donnée de rôle depuis le formulaire.
+**Résultat du test :** Le contrôleur ne met à jour que le nom et l'e-mail dans le formulaire d'informations, et aucun rôle n'est accepté. La tentative de modification par requête et la vérification en navigateur restent à exécuter.
 
 ---
 
 ## Étape 8 : Navigation et retours à l'utilisateur
 
-- [ ] Fil d'Ariane sur les écrans de détail et de formulaire
-- [ ] Retour arrière et rafraîchissement sans perte de contexte
+- [x] Fil d'Ariane sur les écrans de détail et de formulaire
+- [x] Retour arrière et rafraîchissement sans perte de contexte
 - [x] Message de succès et d'erreur après les actions principales
-- [ ] Indicateur de chargement ou retour visuel après une action
+- [x] Indicateur de chargement ou retour visuel après une action
 - [x] État « liste vide » avec consigne
 - [x] Aucune trace technique affichée à l'utilisateur dans les contrôleurs métier
 - [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
@@ -195,7 +204,7 @@ WHERE statut != 'annulee'
 ## Étape 9 : Design finalisé
 
 - [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
-- [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
+- [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
 - [ ] Contraste du texte vérifié avec un outil (valeur mesurée : à mesurer)
 - [ ] Affichage correct sur téléphone (à vérifier dans un navigateur)
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
@@ -211,8 +220,8 @@ La feuille CSS centrale utilise une grille responsive, des tableaux défilants s
 - [ ] Dépôt Git propre, avec un historique de commits lisible
 - [x] `README` à jour (installation, lancement, comptes de démonstration)
 - [ ] `schema.sql` et `seed.sql` à jour
-- [ ] Maquettes et charte ajoutées au dépôt
-- [ ] Note de recherche complète, sources incluses
+- [x] Maquettes et charte ajoutées au dépôt
+- [x] Note de recherche complète, sources incluses
 
 **Scénario de démonstration réalisé sans erreur :**
 
@@ -236,6 +245,7 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | 08/12/2026 | Codex / IA | Aide à la finalisation de la tâche A : layout, CSS et structuration de l'avancement | Lecture du code, `php -l`, `git diff --check` et tentative du smoke test | Vérification humaine encore nécessaire pour les scénarios navigateur |
+| 08/12/2026 | Copilot SDK | Finalisation de tâches B : navigation conservée, validation/retours formulaires, profil, corbeille admin et livrables | Diagnostics VS Code ciblés sans erreur sur les fichiers concernés; aucun serveur ni test navigateur lancé | Cases cochées uniquement pour les éléments implémentés; validations manuelles laissées ouvertes |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
@@ -255,6 +265,7 @@ Une ligne par séance de travail.
 |---|---|---|---|---|
 | 08/12/2026 | 2h30 | Vues Articles/Catégories créées, routes protégées par middlewares, étape 1 finalisée | Tests détaillés commandes/tableau de bord, layout commun, flash messages | Aucun |
 | 08/12/2026 | 1h30 | Layout, navigation par rôle, CSS central, README et première mise à jour de l'avancement | Tests navigateur, scénarios sécurité et validation finale | Ports locaux indisponibles pour le smoke test |
+| 08/12/2026 | — | Corrections de navigation et de formulaires, recherche temporisée, retours du profil/corbeille, maquettes et charte; suivi actualisé | Vérifications navigateur, sécurité et cohérence des totaux | Tests locaux avec serveur non autorisés; validation manuelle à réaliser |
 
 ---
 

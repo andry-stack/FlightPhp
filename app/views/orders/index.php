@@ -9,7 +9,9 @@
         body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
         .container { max-width: 1200px; margin: 0 auto; }
         h1 { color: #333; margin-bottom: 20px; }
-        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+        .filters { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; }
+        .filters label { display: block; font-weight: bold; margin-bottom: 4px; }
         .btn { padding: 10px 20px; background: #4CAF50; color: white; text-decoration: none; border: none; border-radius: 4px; cursor: pointer; }
         .btn:hover { background: #45a049; }
         table { width: 100%; background: white; border-collapse: collapse; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
@@ -34,21 +36,48 @@
 <body>
     <link rel="stylesheet" href="/assets/css/app.css">
     <?php require __DIR__ . '/../partials/navigation.php'; ?>
+    <?php
+    $queryParams = $_GET;
+    unset($queryParams['page']);
+    $queryParams['per_page'] = $pagination['per_page'];
+    $queryString = http_build_query($queryParams);
+    ?>
     <div class="container">
         <h1>Commandes</h1>
-
-        <?php $flashSuccess = \app\utils\FlashHelper::get('success'); ?>
-        <?php $flashError = \app\utils\FlashHelper::get('error'); ?>
-        <?php if (!empty($flashSuccess)): ?>
-            <div class="alert alert-success"><?= htmlspecialchars($flashSuccess) ?></div>
-        <?php endif; ?>
-        <?php if (!empty($flashError)): ?>
-            <div class="alert alert-error"><?= htmlspecialchars($flashError) ?></div>
-        <?php endif; ?>
         
         <div class="toolbar">
-            <a href="/orders/create" class="btn">Nouvelle commande</a>
+            <form method="GET" action="/orders" class="filters">
+                <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
+                <div>
+                    <label for="search">Recherche client ou numéro</label>
+                    <input type="search" id="search" name="search" value="<?= htmlspecialchars($filters['search']) ?>" placeholder="Nom, prénom, numéro" data-debounce-search>
+                </div>
+                <div>
+                    <label for="period">Période</label>
+                    <select id="period" name="period">
+                        <?php foreach (['all' => 'Toutes', 'day' => 'Aujourd’hui', 'week' => '7 derniers jours', 'month' => 'Ce mois', 'year' => 'Cette année'] as $value => $label): ?>
+                            <option value="<?= $value ?>" <?= $filters['period'] === $value ? 'selected' : '' ?>><?= $label ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div>
+                    <label for="status">Statut</label>
+                    <select id="status" name="status">
+                        <?php foreach (['all' => 'Tous', 'active' => 'Non annulées', 'en_cours' => 'En cours', 'payee' => 'Payées', 'annulee' => 'Annulées'] as $value => $label): ?>
+                            <option value="<?= $value ?>" <?= $filters['status'] === $value ? 'selected' : '' ?>><?= $label ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-secondary">Filtrer</button>
+            </form>
+            <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/orders/create', $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn">Nouvelle commande</a>
         </div>
+
+        <p class="orders-total" role="status">
+            <?= (int) $totals['count'] ?> commande(s) — total filtré :
+            <?= number_format((float) $totals['ht'], 2, ',', ' ') ?> € HT /
+            <?= number_format((float) $totals['ttc'], 2, ',', ' ') ?> € TTC
+        </p>
         
         <?php if (empty($orders)): ?>
             <div class="empty">Aucune commande</div>
@@ -84,7 +113,7 @@
                                 </span>
                             </td>
                             <td>
-                                <a href="/orders/<?= $order['id'] ?>" style="color: #4CAF50; text-decoration: none;">Voir</a>
+                                <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/orders/' . (int) $order['id'], $return_to), ENT_QUOTES, 'UTF-8') ?>" style="color: #4CAF50; text-decoration: none;">Voir</a>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -94,8 +123,8 @@
             <?php if ($pagination['last'] > 1): ?>
                 <div class="pagination">
                     <?php if ($pagination['current'] > 1): ?>
-                        <a href="?page=1&per_page=<?= $pagination['per_page'] ?>">«</a>
-                        <a href="?page=<?= $pagination['current'] - 1 ?>&per_page=<?= $pagination['per_page'] ?>">‹</a>
+                        <a href="?page=1&amp;<?= htmlspecialchars($queryString) ?>">«</a>
+                        <a href="?page=<?= $pagination['current'] - 1 ?>&amp;<?= htmlspecialchars($queryString) ?>">‹</a>
                     <?php else: ?>
                         <span class="disabled">«</span>
                         <span class="disabled">‹</span>
@@ -105,13 +134,13 @@
                         <?php if ($i == $pagination['current']): ?>
                             <span class="active"><?= $i ?></span>
                         <?php else: ?>
-                            <a href="?page=<?= $i ?>&per_page=<?= $pagination['per_page'] ?>"><?= $i ?></a>
+                            <a href="?page=<?= $i ?>&amp;<?= htmlspecialchars($queryString) ?>"><?= $i ?></a>
                         <?php endif; ?>
                     <?php endfor; ?>
                     
                     <?php if ($pagination['current'] < $pagination['last']): ?>
-                        <a href="?page=<?= $pagination['current'] + 1 ?>&per_page=<?= $pagination['per_page'] ?>">›</a>
-                        <a href="?page=<?= $pagination['last'] ?>&per_page=<?= $pagination['per_page'] ?>">»</a>
+                        <a href="?page=<?= $pagination['current'] + 1 ?>&amp;<?= htmlspecialchars($queryString) ?>">›</a>
+                        <a href="?page=<?= $pagination['last'] ?>&amp;<?= htmlspecialchars($queryString) ?>">»</a>
                     <?php else: ?>
                         <span class="disabled">›</span>
                         <span class="disabled">»</span>

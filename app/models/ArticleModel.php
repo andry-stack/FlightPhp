@@ -48,8 +48,11 @@ class ArticleModel extends Model
         
         // Tri
         $sortBy = $sortBy ?? 'nom';
-        $sortOrder = $sortOrder ?? 'ASC';
-        $allowedColumns = ['nom', 'reference', 'prix_vente', 'stock', 'date_creation'];
+        $sortOrder = strtoupper($sortOrder ?? 'ASC');
+        if (!in_array($sortOrder, ['ASC', 'DESC'], true)) {
+            $sortOrder = 'ASC';
+        }
+        $allowedColumns = ['nom', 'reference', 'prix_vente', 'stock', 'created_at'];
         if (in_array($sortBy, $allowedColumns)) {
             $sql .= " ORDER BY a.$sortBy $sortOrder";
         } else {
@@ -118,7 +121,7 @@ class ArticleModel extends Model
                 FROM {$this->table} a
                 INNER JOIN lignes_commande lc ON a.id = lc.article_id
                 INNER JOIN commandes c ON lc.commande_id = c.id
-                WHERE c.deleted_at IS NULL AND c.statut != 'annulee'
+                WHERE a.deleted_at IS NULL AND c.deleted_at IS NULL AND c.statut != 'annulee'
                 GROUP BY a.id
                 ORDER BY total_vendu DESC
                 LIMIT ?";
@@ -177,23 +180,29 @@ class ArticleModel extends Model
             $errors['nom'] = 'Le nom ne peut pas dépasser 200 caractères';
         }
 
-        if (!isset($data['categorie_id']) || empty($data['categorie_id'])) {
+        $categoryId = filter_var($data['categorie_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($categoryId === false || $categoryId < 1) {
             $errors['categorie_id'] = 'La catégorie est requise';
+        } elseif ((int) $this->db->fetchField(
+            'SELECT COUNT(*) FROM categories WHERE id = ? AND deleted_at IS NULL',
+            [$categoryId]
+        ) === 0) {
+            $errors['categorie_id'] = 'La catégorie sélectionnée n’est pas disponible';
         }
 
-        if (!isset($data['prix_achat']) || $data['prix_achat'] < 0) {
+        if (!isset($data['prix_achat']) || !is_numeric($data['prix_achat']) || (float) $data['prix_achat'] < 0) {
             $errors['prix_achat'] = 'Le prix d\'achat doit être positif';
         }
 
-        if (!isset($data['prix_vente']) || $data['prix_vente'] < 0) {
+        if (!isset($data['prix_vente']) || !is_numeric($data['prix_vente']) || (float) $data['prix_vente'] < 0) {
             $errors['prix_vente'] = 'Le prix de vente doit être positif';
         }
 
-        if (!isset($data['stock']) || $data['stock'] < 0) {
+        if (!isset($data['stock']) || filter_var($data['stock'], FILTER_VALIDATE_INT) === false || (int) $data['stock'] < 0) {
             $errors['stock'] = 'Le stock doit être positif';
         }
 
-        if (!isset($data['stock_min']) || $data['stock_min'] < 0) {
+        if (!isset($data['stock_min']) || filter_var($data['stock_min'], FILTER_VALIDATE_INT) === false || (int) $data['stock_min'] < 0) {
             $errors['stock_min'] = 'Le stock minimum doit être positif';
         }
 

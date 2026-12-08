@@ -5,6 +5,7 @@ namespace app\controllers;
 use app\models\ArticleModel;
 use app\models\CategoryModel;
 use app\utils\FlashHelper;
+use app\utils\NavigationHelper;
 
 /**
  * Contrôleur pour la gestion des articles
@@ -26,15 +27,29 @@ class ArticleController
      */
     public function index()
     {
-        $page = (int) (Flight::request()->query['page'] ?? 1);
-        $perPage = (int) (Flight::request()->query['per_page'] ?? 10);
-        $categoryId = Flight::request()->query['category'] ?? null;
-
-        if ($categoryId) {
-            $result = $this->articleModel->paginate($page, $perPage, (int) $categoryId);
-        } else {
-            $result = $this->articleModel->paginate($page, $perPage);
+        $query = Flight::request()->query;
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $perPage = (int) ($query['per_page'] ?? 10);
+        $perPage = in_array($perPage, [10, 25, 50], true) ? $perPage : 10;
+        $categoryId = filter_var($query['category'] ?? null, FILTER_VALIDATE_INT);
+        $categoryId = $categoryId !== false && $categoryId > 0 ? $categoryId : null;
+        $search = is_string($query['search'] ?? null) ? trim($query['search']) : '';
+        $filterStock = is_string($query['stock'] ?? null) ? $query['stock'] : null;
+        if (!in_array($filterStock, ['low', 'out'], true)) {
+            $filterStock = null;
         }
+        $sortBy = is_string($query['sort'] ?? null) ? $query['sort'] : 'nom';
+        $sortOrder = is_string($query['order'] ?? null) ? $query['order'] : 'ASC';
+
+        $result = $this->articleModel->paginate(
+            $page,
+            $perPage,
+            $categoryId,
+            $sortBy,
+            $sortOrder,
+            $search,
+            $filterStock
+        );
 
         Flight::render('articles/index', [
             'articles' => $result['data'],
@@ -45,7 +60,12 @@ class ArticleController
                 'per_page' => $result['per_page']
             ],
             'categories' => $this->categoryModel->all(),
-            'selected_category' => $categoryId
+            'selected_category' => $categoryId,
+            'search' => $search,
+            'selected_stock' => $filterStock,
+            'sort' => $sortBy,
+            'order' => strtoupper($sortOrder) === 'DESC' ? 'DESC' : 'ASC',
+            'return_to' => NavigationHelper::sanitizeReturnTo($_SERVER['REQUEST_URI'] ?? '/articles', '/articles')
         ]);
     }
 
@@ -61,7 +81,8 @@ class ArticleController
         }
 
         Flight::render('articles/show', [
-            'article' => $article
+            'article' => $article,
+            'return_to' => NavigationHelper::sanitizeReturnTo(Flight::request()->query['return_to'] ?? null, '/articles')
         ]);
     }
 
@@ -75,7 +96,8 @@ class ArticleController
         Flight::render('articles/create', [
             'categories' => $categories,
             'errors' => FlashHelper::get('errors', []),
-            'old' => FlashHelper::get('old', [])
+            'old' => FlashHelper::get('old', []),
+            'return_to' => NavigationHelper::sanitizeReturnTo(Flight::request()->query['return_to'] ?? null, '/articles')
         ]);
     }
 
@@ -84,21 +106,23 @@ class ArticleController
      */
     public function create()
     {
-        $data = Flight::request()->data->getData();
+        $submitted = Flight::request()->data->getData();
+        $returnTo = NavigationHelper::sanitizeReturnTo($submitted['return_to'] ?? null, '/articles');
 
         // Validation CSRF
-        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
-            Flight::redirect('/articles/create');
+        if (!\app\utils\CsrfHelper::validateToken($submitted['csrf_token'] ?? null)) {
+            FlashHelper::error('Le formulaire a expiré. Veuillez réessayer.');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/create', $returnTo));
             return;
         }
 
+        $data = $this->normalizeArticleInput($submitted);
         // Validation
         $errors = $this->articleModel->validate($data);
 
         if (!empty($errors)) {
             FlashHelper::withForm($errors, $data);
-            Flight::redirect('/articles/create');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/create', $returnTo));
             return;
         }
 
@@ -106,18 +130,19 @@ class ArticleController
         if ($this->articleModel->referenceExists($data['reference'])) {
             $errors['reference'] = 'Cette référence existe déjà';
             FlashHelper::withForm($errors, $data);
-            Flight::redirect('/articles/create');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/create', $returnTo));
             return;
         }
 
         try {
             $articleId = $this->articleModel->create($data);
             FlashHelper::success('Article créé avec succès');
-            Flight::redirect('/articles/' . $articleId);
-        } catch (\Exception $e) {
-            $errors['general'] = 'Erreur lors de la création : ' . $e->getMessage();
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $articleId, $returnTo));
+        } catch (\PDOException $e) {
+            error_log($e->getMessage());
+            $errors['general'] = 'Une erreur est survenue lors de la création de l’article.';
             FlashHelper::withForm($errors, $data);
-            Flight::redirect('/articles/create');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/create', $returnTo));
         }
     }
 
@@ -138,7 +163,8 @@ class ArticleController
             'article' => $article,
             'categories' => $categories,
             'errors' => FlashHelper::get('errors', []),
-            'old' => FlashHelper::get('old', $article)
+            'old' => FlashHelper::get('old', $article),
+            'return_to' => NavigationHelper::sanitizeReturnTo(Flight::request()->query['return_to'] ?? null, '/articles')
         ]);
     }
 
@@ -147,21 +173,26 @@ class ArticleController
      */
     public function update(int $id)
     {
-        $data = Flight::request()->data->getData();
+        if (!$this->articleModel->find($id)) {
+            Flight::halt(404, 'Article non trouvé');
+        }
+        $submitted = Flight::request()->data->getData();
+        $returnTo = NavigationHelper::sanitizeReturnTo($submitted['return_to'] ?? null, '/articles');
 
         // Validation CSRF
-        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
-            Flight::redirect('/articles/' . $id . '/edit');
+        if (!\app\utils\CsrfHelper::validateToken($submitted['csrf_token'] ?? null)) {
+            FlashHelper::error('Le formulaire a expiré. Veuillez réessayer.');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $id . '/edit', $returnTo));
             return;
         }
 
+        $data = $this->normalizeArticleInput($submitted);
         // Validation
         $errors = $this->articleModel->validate($data);
 
         if (!empty($errors)) {
             FlashHelper::withForm($errors, $data);
-            Flight::redirect('/articles/' . $id . '/edit');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $id . '/edit', $returnTo));
             return;
         }
 
@@ -169,18 +200,19 @@ class ArticleController
         if ($this->articleModel->referenceExists($data['reference'], $id)) {
             $errors['reference'] = 'Cette référence existe déjà';
             FlashHelper::withForm($errors, $data);
-            Flight::redirect('/articles/' . $id . '/edit');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $id . '/edit', $returnTo));
             return;
         }
 
         try {
             $this->articleModel->update($id, $data);
             FlashHelper::success('Article modifié avec succès');
-            Flight::redirect('/articles/' . $id);
-        } catch (\Exception $e) {
-            $errors['general'] = 'Erreur lors de la modification : ' . $e->getMessage();
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $id, $returnTo));
+        } catch (\PDOException $e) {
+            error_log($e->getMessage());
+            $errors['general'] = 'Une erreur est survenue lors de la modification de l’article.';
             FlashHelper::withForm($errors, $data);
-            Flight::redirect('/articles/' . $id . '/edit');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $id . '/edit', $returnTo));
         }
     }
 
@@ -195,13 +227,40 @@ class ArticleController
             Flight::halt(404, 'Article non trouvé');
         }
 
-        try {
-            $this->articleModel->delete($id);
-            FlashHelper::success('Article supprimé avec succès');
-            Flight::redirect('/articles');
-        } catch (\Exception $e) {
-            FlashHelper::error('Erreur lors de la suppression');
-            Flight::redirect('/articles');
+        $data = Flight::request()->data->getData();
+        $returnTo = NavigationHelper::sanitizeReturnTo($data['return_to'] ?? null, '/articles');
+        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
+            FlashHelper::error('Le formulaire a expiré. Rechargez la page et réessayez.');
+            Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $id, $returnTo));
+            return;
         }
+
+        try {
+            if (!$this->articleModel->delete($id)) {
+                FlashHelper::error('La suppression de l’article a échoué.');
+                Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $id, $returnTo));
+                return;
+            }
+            FlashHelper::success('Article déplacé dans la corbeille.');
+            Flight::redirect($returnTo);
+        } catch (\PDOException $e) {
+            error_log($e->getMessage());
+            FlashHelper::error('Une erreur est survenue lors de la suppression de l’article.');
+            Flight::redirect($returnTo);
+        }
+    }
+
+    private function normalizeArticleInput(array $input): array
+    {
+        return [
+            'reference' => is_scalar($input['reference'] ?? null) ? trim((string) $input['reference']) : '',
+            'nom' => is_scalar($input['nom'] ?? null) ? trim((string) $input['nom']) : '',
+            'description' => is_scalar($input['description'] ?? null) ? trim((string) $input['description']) : '',
+            'categorie_id' => is_scalar($input['categorie_id'] ?? null) ? trim((string) $input['categorie_id']) : '',
+            'prix_achat' => is_scalar($input['prix_achat'] ?? null) ? trim((string) $input['prix_achat']) : '',
+            'prix_vente' => is_scalar($input['prix_vente'] ?? null) ? trim((string) $input['prix_vente']) : '',
+            'stock' => is_scalar($input['stock'] ?? null) ? trim((string) $input['stock']) : '',
+            'stock_min' => is_scalar($input['stock_min'] ?? null) ? trim((string) $input['stock_min']) : ''
+        ];
     }
 }

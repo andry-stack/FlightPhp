@@ -1,4 +1,4 @@
-:root { --ink:#263238; --muted:#607d8b; --primary:#176b5b; --primary-dark:#0f4d42; --surface:#fff; --line:#d9e1e3; --bg:#f3f6f5; --success:#176b5b; --danger:#a63d40; }
+:root { --ink:#263238; --muted:#465a62; --primary:#176b5b; --primary-dark:#0f4d42; --surface:#fff; --line:#d9e1e3; --bg:#f3f6f5; --success:#176b5b; --danger:#a63d40; }
 * { box-sizing:border-box; }
 body { margin:0; color:var(--ink); background:var(--bg); font:15px/1.5 Arial,sans-serif; }
 a { color:var(--primary); } a:hover { color:var(--primary-dark); }
@@ -20,3 +20,23 @@ table { width:100%; background:var(--surface); border-collapse:collapse; } th,td
 input,select { max-width:100%; padding:9px 10px; border:1px solid #b8c5c7; border-radius:4px; font:inherit; } input:focus,select:focus { outline:2px solid #8bc8bb; border-color:var(--primary); }
 .empty { padding:35px; text-align:center; color:var(--muted); background:var(--surface); border:1px dashed var(--line); }
 @media (max-width:700px) { .page-shell { padding:20px 14px; } .site-header__inner { padding:13px 14px; gap:12px; } .main-nav { order:3; flex-basis:100%; gap:10px; } table { display:block; overflow-x:auto; white-space:nowrap; } .user-menu { margin-left:auto; } }
+.btn,.btn-primary { background:var(--primary); color:#fff; }
+.btn-secondary { background:#435860; color:#fff; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn:disabled,.btn-primary:disabled,.btn-secondary:disabled,.btn-danger:disabled { opacity:.78; cursor:wait; }
+.breadcrumbs { margin:0 0 20px; color:var(--muted); font-size:14px; }
+.breadcrumbs ol { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+.breadcrumbs li+li::before { content:"/"; margin-right:8px; color:var(--muted); }
+.breadcrumbs a { color:var(--primary-dark); }
+.orders-total { margin:0 0 16px; color:var(--ink); font-weight:700; }
+.dashboard-period { display:flex; align-items:end; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+.dashboard-period label { font-weight:700; }
+.stat-card .sub { color:var(--muted); }
+.stat-card .value { color:var(--primary-dark); text-decoration:none; }
+.stat-card .value:hover { text-decoration:underline; }
+@media (max-width:700px) {
+    .charts-grid { grid-template-columns:minmax(0,1fr); }
+    .toolbar,.filters { align-items:stretch; }
+    .filters { width:100%; }
+    .profile-actions,.actions { flex-wrap:wrap; }
+}

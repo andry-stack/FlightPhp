@@ -44,8 +44,8 @@
         <?php endif; ?>
 
         <div class="toolbar">
-            <a href="/articles/<?= (int) $article['id'] ?>" class="btn btn-secondary">← Retour détail</a>
-            <a href="/articles" class="btn btn-secondary">Liste</a>
+            <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/articles/' . (int) $article['id'], $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">← Retour détail</a>
+            <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">Liste</a>
         </div>
 
         <div class="card">
@@ -53,8 +53,9 @@
                 <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
             <?php endif; ?>
 
-            <form method="POST" action="/articles/<?= (int) $article['id'] ?>/edit">
+            <form method="POST" action="/articles/<?= (int) $article['id'] ?>/edit" data-loading-form>
                 <?= \app\utils\CsrfHelper::field() ?>
+                <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-group">
                     <label for="reference">Référence *</label>
@@ -66,6 +67,12 @@
                     <label for="nom">Nom *</label>
                     <input type="text" id="nom" name="nom" maxlength="200" required value="<?= htmlspecialchars($old['nom'] ?? $article['nom']) ?>">
                     <?php if (!empty($errors['nom'])): ?><div class="error"><?= htmlspecialchars($errors['nom']) ?></div><?php endif; ?>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="4"><?= htmlspecialchars($old['description'] ?? ($article['description'] ?? '')) ?></textarea>
+                    <?php if (!empty($errors['description'])): ?><div class="error"><?= htmlspecialchars($errors['description']) ?></div><?php endif; ?>
                 </div>
 
                 <div class="form-group">
@@ -108,11 +115,13 @@
 
                 <div class="actions">
                     <button type="submit" class="btn btn-primary">Enregistrer</button>
-                    <a href="/articles/<?= (int) $article['id'] ?>" class="btn btn-secondary">Annuler</a>
+                    <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/articles/' . (int) $article['id'], $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">Annuler</a>
                 </div>
             </form>
 
-            <form method="POST" action="/articles/<?= (int) $article['id'] ?>/delete" onsubmit="return confirm('Supprimer définitivement cet article de la liste ?');" style="margin-top: 15px;">
+            <form method="POST" action="/articles/<?= (int) $article['id'] ?>/delete" onsubmit="return confirm('Placer cet article dans la corbeille ?');" style="margin-top: 15px;" data-loading-form>
+                <?= \app\utils\CsrfHelper::field() ?>
+                <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="btn btn-danger">Supprimer cet article</button>
             </form>
         </div>

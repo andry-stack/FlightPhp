@@ -52,15 +52,16 @@
         <?php endif; ?>
         
         <div class="toolbar">
-            <a href="/orders" class="btn btn-secondary">← Retour</a>
+            <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">← Retour</a>
         </div>
         
         <?php if (isset($errors['general'])): ?>
             <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
         <?php endif; ?>
         
-        <form method="POST" action="/orders/create" id="orderForm">
+        <form method="POST" action="/orders/create" id="orderForm" data-loading-form>
             <?= \app\utils\CsrfHelper::field() ?>
+            <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
             <div class="card">
                 <h2>Client</h2>
                 <div class="form-group">
@@ -116,8 +117,11 @@
                                 </td>
                                 <td>
                                     <input type="number" name="quantites[<?= $article['id'] ?>]"
-                                           value="<?= isset($old['quantites'][$article['id']]) ? $old['quantites'][$article['id']] : 1 ?>"
-                                           min="1" max="<?= $article['stock'] ?>">
+                                           value="<?= htmlspecialchars((string) ($old['quantites'][$article['id']] ?? 1)) ?>"
+                                           min="1" max="<?= (int) $article['stock'] ?>" step="1">
+                                    <?php if (isset($errors['quantites'][$article['id']])): ?>
+                                        <div class="error"><?= htmlspecialchars($errors['quantites'][$article['id']]) ?></div>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

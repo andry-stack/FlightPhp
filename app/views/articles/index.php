@@ -43,20 +43,31 @@
 <body>
     <link rel="stylesheet" href="/assets/css/app.css">
     <?php require __DIR__ . '/../partials/navigation.php'; ?>
+    <?php
+    $role = $_SESSION['user_role'] ?? null;
+    $canManage = in_array($role, ['manager', 'admin'], true);
+    $paginationQuery = $_GET;
+    unset($paginationQuery['page']);
+    $queryString = http_build_query($paginationQuery);
+    $sortUrl = static function (string $column) use ($sort, $order, $queryString): string {
+        $nextOrder = $sort === $column && $order === 'ASC' ? 'DESC' : 'ASC';
+        $params = [];
+        parse_str($queryString, $params);
+        $params['sort'] = $column;
+        $params['order'] = $nextOrder;
+        unset($params['page']);
+        return '/articles?' . http_build_query($params);
+    };
+    ?>
     <div class="container">
         <h1>Articles</h1>
 
-        <?php $flashSuccess = \app\utils\FlashHelper::get('success'); ?>
-        <?php $flashError = \app\utils\FlashHelper::get('error'); ?>
-        <?php if (!empty($flashSuccess)): ?>
-            <div class="alert alert-success"><?= htmlspecialchars($flashSuccess) ?></div>
-        <?php endif; ?>
-        <?php if (!empty($flashError)): ?>
-            <div class="alert alert-error"><?= htmlspecialchars($flashError) ?></div>
-        <?php endif; ?>
-
         <div class="toolbar">
             <form method="GET" action="/articles" class="filters">
+                <div class="field">
+                    <label for="search">Recherche</label>
+                    <input type="search" id="search" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Nom ou référence" data-debounce-search>
+                </div>
                 <div class="field">
                     <label for="category">Catégorie</label>
                     <select id="category" name="category">
@@ -66,6 +77,14 @@
                                 <?= htmlspecialchars($category['nom']) ?>
                             </option>
                         <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="stock">État du stock</label>
+                    <select id="stock" name="stock">
+                        <option value="" <?= $selected_stock === null ? 'selected' : '' ?>>Tous</option>
+                        <option value="low" <?= $selected_stock === 'low' ? 'selected' : '' ?>>Stock bas</option>
+                        <option value="out" <?= $selected_stock === 'out' ? 'selected' : '' ?>>En rupture</option>
                     </select>
                 </div>
                 <div class="field">
@@ -80,7 +99,7 @@
                 <button type="submit" class="btn btn-secondary">Filtrer</button>
             </form>
 
-            <a href="/articles/create" class="btn">Nouvel article</a>
+            <?php if ($canManage): ?><a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/articles/create', $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn">Nouvel article</a><?php endif; ?>
         </div>
 
         <?php if (empty($articles)): ?>
@@ -89,11 +108,11 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Référence</th>
-                        <th>Nom</th>
+                        <th><a href="<?= htmlspecialchars($sortUrl('reference')) ?>">Référence</a></th>
+                        <th><a href="<?= htmlspecialchars($sortUrl('nom')) ?>">Nom</a></th>
                         <th>Catégorie</th>
-                        <th>Prix vente</th>
-                        <th>Stock</th>
+                        <th><a href="<?= htmlspecialchars($sortUrl('prix_vente')) ?>">Prix vente</a></th>
+                        <th><a href="<?= htmlspecialchars($sortUrl('stock')) ?>">Stock</a></th>
                         <th>État</th>
                         <th>Actions</th>
                     </tr>
@@ -117,11 +136,15 @@
                             </td>
                             <td>
                                 <div class="actions">
-                                    <a class="link" href="/articles/<?= (int) $article['id'] ?>">Voir</a>
-                                    <a class="link" href="/articles/<?= (int) $article['id'] ?>/edit">Modifier</a>
-                                    <form method="POST" action="/articles/<?= (int) $article['id'] ?>/delete" onsubmit="return confirm('Supprimer cet article ?');">
-                                        <button type="submit" class="link link-danger" style="background:none;border:none;cursor:pointer;">Supprimer</button>
-                                    </form>
+                                    <a class="link" href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/articles/' . (int) $article['id'], $return_to), ENT_QUOTES, 'UTF-8') ?>">Voir</a>
+                                    <?php if ($canManage): ?>
+                                        <a class="link" href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/articles/' . (int) $article['id'] . '/edit', $return_to), ENT_QUOTES, 'UTF-8') ?>">Modifier</a>
+                                        <form method="POST" action="/articles/<?= (int) $article['id'] ?>/delete" onsubmit="return confirm('Placer cet article dans la corbeille ?');" data-loading-form>
+                                            <?= \app\utils\CsrfHelper::field() ?>
+                                            <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
+                                            <button type="submit" class="link link-danger">Supprimer</button>
+                                        </form>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>
@@ -131,10 +154,10 @@
 
             <?php if ($pagination['last'] > 1): ?>
                 <div class="pagination">
-                    <?php $qs = '&per_page=' . (int) $pagination['per_page'] . ($selected_category ? '&category=' . urlencode((string) $selected_category) : ''); ?>
+                    <?php $qs = $queryString !== '' ? '&' . $queryString : ''; ?>
                     <?php if ($pagination['current'] > 1): ?>
-                        <a href="?page=1<?= $qs ?>">«</a>
-                        <a href="?page=<?= (int) $pagination['current'] - 1 ?><?= $qs ?>">‹</a>
+                        <a href="?page=1<?= htmlspecialchars($qs) ?>">«</a>
+                        <a href="?page=<?= (int) $pagination['current'] - 1 ?><?= htmlspecialchars($qs) ?>">‹</a>
                     <?php else: ?>
                         <span class="disabled">«</span>
                         <span class="disabled">‹</span>
@@ -144,13 +167,13 @@
                         <?php if ($i === (int) $pagination['current']): ?>
                             <span class="active"><?= $i ?></span>
                         <?php else: ?>
-                            <a href="?page=<?= $i ?><?= $qs ?>"><?= $i ?></a>
+                            <a href="?page=<?= $i ?><?= htmlspecialchars($qs) ?>"><?= $i ?></a>
                         <?php endif; ?>
                     <?php endfor; ?>
 
                     <?php if ($pagination['current'] < $pagination['last']): ?>
-                        <a href="?page=<?= (int) $pagination['current'] + 1 ?><?= $qs ?>">›</a>
-                        <a href="?page=<?= (int) $pagination['last'] ?><?= $qs ?>">»</a>
+                        <a href="?page=<?= (int) $pagination['current'] + 1 ?><?= htmlspecialchars($qs) ?>">›</a>
+                        <a href="?page=<?= (int) $pagination['last'] ?><?= htmlspecialchars($qs) ?>">»</a>
                     <?php else: ?>
                         <span class="disabled">›</span>
                         <span class="disabled">»</span>

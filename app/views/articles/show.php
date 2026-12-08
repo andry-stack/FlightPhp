@@ -34,6 +34,7 @@
 <body>
     <link rel="stylesheet" href="/assets/css/app.css">
     <?php require __DIR__ . '/../partials/navigation.php'; ?>
+    <?php $canManage = in_array($_SESSION['user_role'] ?? null, ['manager', 'admin'], true); ?>
     <div class="container">
         <?php $flashSuccess = \app\utils\FlashHelper::get('success'); ?>
         <?php $flashError = \app\utils\FlashHelper::get('error'); ?>
@@ -45,7 +46,7 @@
         <?php endif; ?>
 
         <div class="toolbar">
-            <a href="/articles" class="btn btn-secondary">← Retour liste</a>
+            <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">← Retour liste</a>
         </div>
 
         <div class="card">
@@ -83,10 +84,14 @@
             </div>
 
             <div class="actions">
-                <a href="/articles/<?= (int) $article['id'] ?>/edit" class="btn btn-primary">Modifier</a>
-                <form method="POST" action="/articles/<?= (int) $article['id'] ?>/delete" onsubmit="return confirm('Supprimer cet article ?');">
-                    <button type="submit" class="btn btn-danger">Supprimer</button>
-                </form>
+                <?php if ($canManage): ?>
+                    <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/articles/' . (int) $article['id'] . '/edit', $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-primary">Modifier</a>
+                    <form method="POST" action="/articles/<?= (int) $article['id'] ?>/delete" onsubmit="return confirm('Placer cet article dans la corbeille ?');" data-loading-form>
+                        <?= \app\utils\CsrfHelper::field() ?>
+                        <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
+                        <button type="submit" class="btn btn-danger">Supprimer</button>
+                    </form>
+                <?php endif; ?>
             </div>
         </div>
     </div>

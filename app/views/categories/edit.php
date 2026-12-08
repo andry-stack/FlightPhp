@@ -45,8 +45,8 @@
         <?php endif; ?>
 
         <div class="toolbar">
-            <a href="/categories/<?= (int) $category['id'] ?>" class="btn btn-secondary">← Retour détail</a>
-            <a href="/categories" class="btn btn-secondary">Liste</a>
+            <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/categories/' . (int) $category['id'], $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">← Retour détail</a>
+            <a href="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">Liste</a>
         </div>
 
         <div class="card">
@@ -54,8 +54,9 @@
                 <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
             <?php endif; ?>
 
-            <form method="POST" action="/categories/<?= (int) $category['id'] ?>/edit">
+            <form method="POST" action="/categories/<?= (int) $category['id'] ?>/edit" data-loading-form>
                 <?= \app\utils\CsrfHelper::field() ?>
+                <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
 
                 <div class="form-group">
                     <label for="nom">Nom *</label>
@@ -70,11 +71,13 @@
 
                 <div class="actions">
                     <button type="submit" class="btn btn-primary">Enregistrer</button>
-                    <a href="/categories/<?= (int) $category['id'] ?>" class="btn btn-secondary">Annuler</a>
+                    <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/categories/' . (int) $category['id'], $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">Annuler</a>
                 </div>
             </form>
 
-            <form method="POST" action="/categories/<?= (int) $category['id'] ?>/delete" onsubmit="return confirm('Supprimer cette catégorie ?');" style="margin-top: 15px;">
+            <form method="POST" action="/categories/<?= (int) $category['id'] ?>/delete" onsubmit="return confirm('Placer cette catégorie dans la corbeille ?');" style="margin-top: 15px;" data-loading-form>
+                <?= \app\utils\CsrfHelper::field() ?>
+                <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
                 <button type="submit" class="btn btn-danger">Supprimer cette catégorie</button>
             </form>
         </div>

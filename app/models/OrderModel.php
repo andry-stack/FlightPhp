@@ -14,43 +14,54 @@ class OrderModel extends Model
     /**
      * Récupère les commandes avec pagination
      */
-    public function paginate(int $page = 1, int $perPage = 10, ?int $userId = null): array
+    public function paginate(
+        int $page = 1,
+        int $perPage = 10,
+        ?int $userId = null,
+        string $period = 'all',
+        string $status = 'all',
+        string $search = ''
+    ): array
     {
+        $page = max(1, $page);
+        $perPage = min(100, max(1, $perPage));
         $offset = ($page - 1) * $perPage;
-        
-        $sql = "SELECT c.*, cl.nom as client_nom, cl.prenom as client_prenom, u.nom as vendeur_nom
+
+        [$where, $params] = $this->buildFilters($userId, $period, $status, $search);
+        $sql = "SELECT c.*, cl.nom as client_nom, cl.prenom as client_prenom, u.nom as vendeur_nom,
+                       u.prenom as vendeur_prenom
                 FROM {$this->table} c
                 LEFT JOIN clients cl ON c.client_id = cl.id
                 LEFT JOIN users u ON c.utilisateur_id = u.id
-                WHERE c.deleted_at IS NULL";
-        
-        $params = [];
-        
-        // Filtrer par utilisateur si spécifié (contrôle de propriété)
-        if ($userId !== null) {
-            $sql .= " AND c.utilisateur_id = ?";
-            $params[] = $userId;
-        }
-        
-        $sql .= " ORDER BY c.date_commande DESC LIMIT ? OFFSET ?";
+                WHERE {$where}
+                ORDER BY c.date_commande DESC LIMIT ? OFFSET ?";
         $params[] = $perPage;
         $params[] = $offset;
         
         $data = $this->db->fetchAll($sql, $params);
-        
-        // Compter le total
-        $countSql = "SELECT COUNT(*) FROM {$this->table} WHERE deleted_at IS NULL";
-        if ($userId !== null) {
-            $countSql .= " AND utilisateur_id = ?";
+
+        [$where, $countParams] = $this->buildFilters($userId, $period, $status, $search);
+        $totals = $this->fetchOne(
+            "SELECT COUNT(*) AS total,
+                    COALESCE(SUM(c.total_ht), 0) AS total_ht,
+                    COALESCE(SUM(c.total_ttc), 0) AS total_ttc
+             FROM {$this->table} c
+             LEFT JOIN clients cl ON c.client_id = cl.id
+             WHERE {$where}",
+            $countParams
+        );
+        if ($totals === null) {
+            throw new \UnexpectedValueException('Les totaux des commandes sont introuvables.');
         }
-        $total = $this->db->fetchField($countSql, $userId !== null ? [$userId] : []);
         
         return [
             'data' => $data,
-            'total' => $total,
+            'total' => (int) $totals['total'],
             'page' => $page,
             'per_page' => $perPage,
-            'last_page' => ceil($total / $perPage)
+            'last_page' => (int) ceil((int) $totals['total'] / $perPage),
+            'total_ht' => (float) $totals['total_ht'],
+            'total_ttc' => (float) $totals['total_ttc']
         ];
     }
 
@@ -135,8 +146,16 @@ class OrderModel extends Model
                 ]);
                 
                 // Baisser le stock
-                $stockSql = "UPDATE articles SET stock = stock - ? WHERE id = ? AND stock >= ?";
-                $this->db->runQuery($stockSql, [$line['quantite'], $line['article_id'], $line['quantite']]);
+                $stockSql = "UPDATE articles SET stock = stock - ?
+                             WHERE id = ? AND stock >= ? AND deleted_at IS NULL";
+                $stockUpdate = $this->db->runQuery($stockSql, [
+                    $line['quantite'],
+                    $line['article_id'],
+                    $line['quantite']
+                ]);
+                if ($stockUpdate->rowCount() !== 1) {
+                    throw new \DomainException('Le stock a changé pendant la création de la commande.');
+                }
             }
             
             $this->db->commit();
@@ -165,6 +184,15 @@ class OrderModel extends Model
     {
         try {
             $this->db->beginTransaction();
+
+            $order = $this->fetchOne(
+                "SELECT statut FROM {$this->table} WHERE id = ? AND deleted_at IS NULL",
+                [$id]
+            );
+            if ($order === null || $order['statut'] !== 'en_cours') {
+                $this->db->rollBack();
+                return false;
+            }
             
             // Récupérer les lignes
             $linesSql = "SELECT article_id, quantite FROM lignes_commande WHERE commande_id = ?";
@@ -176,8 +204,13 @@ class OrderModel extends Model
                 $this->db->runQuery($stockSql, [$line['quantite'], $line['article_id']]);
             }
             
-            // Mettre à jour le statut
-            $this->updateStatus($id, 'annulee');
+            $statusUpdate = $this->db->runQuery(
+                "UPDATE {$this->table} SET statut = 'annulee' WHERE id = ? AND statut = 'en_cours' AND deleted_at IS NULL",
+                [$id]
+            );
+            if ($statusUpdate->rowCount() !== 1) {
+                throw new \DomainException('La commande a déjà été modifiée.');
+            }
             
             $this->db->commit();
             return true;
@@ -191,29 +224,80 @@ class OrderModel extends Model
     /**
      * Récupère les statistiques de ventes
      */
-    public function getSalesStats(string $period = 'day'): array
+    public function getSalesStats(string $period = 'day', ?int $userId = null): array
     {
-        $dateCondition = match($period) {
-            'day' => "DATE(date_commande) = DATE('now')",
-            'month' => "strftime('%Y-%m', date_commande) = strftime('%Y-%m', 'now')",
-            default => "1=1"
-        };
-        
+        [$where, $params] = $this->buildFilters($userId, $period, 'active', '');
         $sql = "SELECT 
-                    COUNT(*) as nb_commandes,
-                    COALESCE(SUM(total_ht), 0) as total_ht,
-                    COALESCE(SUM(total_ttc), 0) as total_ttc
-                FROM {$this->table}
-                WHERE statut != 'annulee' 
-                AND deleted_at IS NULL
-                AND $dateCondition";
+                    COUNT(*) AS nb_commandes,
+                    COALESCE(SUM(c.total_ht), 0) AS total_ht,
+                    COALESCE(SUM(c.total_ttc), 0) AS total_ttc
+                FROM {$this->table} c
+                LEFT JOIN clients cl ON c.client_id = cl.id
+                WHERE {$where}";
         
-        $stats = $this->fetchOne($sql);
+        $stats = $this->fetchOne($sql, $params);
         if ($stats === null) {
             throw new \UnexpectedValueException('Les statistiques de ventes sont introuvables.');
         }
 
         return $stats;
+    }
+
+    public function getPendingOrdersCount(?int $userId = null): int
+    {
+        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE statut = 'en_cours' AND deleted_at IS NULL";
+        $params = [];
+        if ($userId !== null) {
+            $sql .= ' AND utilisateur_id = ?';
+            $params[] = $userId;
+        }
+
+        return (int) $this->db->fetchField($sql, $params);
+    }
+
+    private function buildFilters(?int $userId, string $period, string $status, string $search): array
+    {
+        $where = ['c.deleted_at IS NULL'];
+        $params = [];
+
+        if ($userId !== null) {
+            $where[] = 'c.utilisateur_id = ?';
+            $params[] = $userId;
+        }
+
+        switch ($period) {
+            case 'day':
+                $where[] = "date(c.date_commande) = date('now')";
+                break;
+            case 'week':
+                $where[] = "date(c.date_commande) BETWEEN date('now', '-6 days') AND date('now')";
+                break;
+            case 'month':
+                $where[] = "strftime('%Y-%m', c.date_commande) = strftime('%Y-%m', 'now')";
+                break;
+            case 'year':
+                $where[] = "strftime('%Y', c.date_commande) = strftime('%Y', 'now')";
+                break;
+            case 'all':
+            default:
+                break;
+        }
+
+        if ($status === 'active') {
+            $where[] = "c.statut != 'annulee'";
+        } elseif (in_array($status, ['en_cours', 'payee', 'annulee'], true)) {
+            $where[] = 'c.statut = ?';
+            $params[] = $status;
+        }
+
+        $search = trim($search);
+        if ($search !== '') {
+            $where[] = '(cl.nom LIKE ? OR cl.prenom LIKE ? OR CAST(c.id AS TEXT) LIKE ?)';
+            $term = '%' . $search . '%';
+            array_push($params, $term, $term, $term);
+        }
+
+        return [implode(' AND ', $where), $params];
     }
 
     /**

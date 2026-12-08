@@ -16,21 +16,14 @@ class UserModel extends Model
      */
     public function register(array $data): int
     {
-        // Hasher le mot de passe
-        $data['password_hash'] = password_hash($data['password'], PASSWORD_DEFAULT);
-        unset($data['password']);
-        
-        // Rôle par défaut si non spécifié
-        if (!isset($data['role'])) {
-            $data['role'] = 'user';
-        }
-        
-        // Utilisateur actif par défaut
-        if (!isset($data['actif'])) {
-            $data['actif'] = 1;
-        }
-        
-        return $this->create($data);
+        return $this->create([
+            'email' => trim((string) $data['email']),
+            'password_hash' => password_hash((string) $data['password'], PASSWORD_DEFAULT),
+            'role' => 'user',
+            'nom' => trim((string) $data['nom']),
+            'prenom' => trim((string) $data['prenom']),
+            'actif' => 1
+        ]);
     }
 
     /**
@@ -80,6 +73,41 @@ class UserModel extends Model
         }
         
         return $this->db->fetchField($sql, $params) > 0;
+    }
+
+    public function validateProfile(array $data, int $userId): array
+    {
+        $errors = [];
+        $nom = trim((string) ($data['nom'] ?? ''));
+        $email = trim((string) ($data['email'] ?? ''));
+
+        if ($nom === '') {
+            $errors['nom'] = 'Le nom est requis';
+        } elseif (strlen($nom) > 100) {
+            $errors['nom'] = 'Le nom ne peut pas dépasser 100 caractères';
+        }
+
+        if ($email === '') {
+            $errors['email'] = 'L’email est requis';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $errors['email'] = 'L’email n’est pas valide';
+        } elseif (strlen($email) > 255) {
+            $errors['email'] = 'L’email ne peut pas dépasser 255 caractères';
+        } elseif ($this->emailExists($email, $userId)) {
+            $errors['email'] = 'Cet email est déjà utilisé';
+        }
+
+        return $errors;
+    }
+
+    public function updateProfile(int $id, string $nom, string $email): bool
+    {
+        $statement = $this->db->runQuery(
+            "UPDATE {$this->table} SET nom = ?, email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL",
+            [trim($nom), trim($email), $id]
+        );
+
+        return $statement->rowCount() > 0;
     }
 
     /**

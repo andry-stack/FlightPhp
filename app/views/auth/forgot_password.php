@@ -29,12 +29,11 @@
     <div class="container">
         <h1>Mot de passe oublié</h1>
         
-        <?php if (Flight::has('success')): ?>
-            <div class="alert alert-success"><?= htmlspecialchars(Flight::get('success')) ?></div>
+        <?php if (!empty($success)): ?>
+            <div class="alert alert-success" role="status"><?= htmlspecialchars($success) ?></div>
         <?php endif; ?>
-        
-        <?php if (Flight::has('info')): ?>
-            <div class="alert alert-info"><?= htmlspecialchars(Flight::get('info')) ?></div>
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
         
         <?php if (isset($errors['general'])): ?>
