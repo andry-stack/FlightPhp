@@ -16,15 +16,10 @@ class AuditLogModel extends Model
      */
     public function log(int $userId, string $action, string $entity, ?int $entityId = null, ?string $details = null): bool
     {
-        $sql = "INSERT INTO {$this->table} (utilisateur_id, action, entite, entite_id, details) 
+        $sql = "INSERT INTO {$this->table} (utilisateur_id, action, table_concernee, enregistrement_id, details) 
                 VALUES (?, ?, ?, ?, ?)";
-        
-        try {
-            $this->db->runQuery($sql, [$userId, $action, $entity, $entityId, $details]);
-            return true;
-        } catch (\Exception $e) {
-            return false;
-        }
+        $this->db->runQuery($sql, [$userId, $action, $entity, $entityId, $details]);
+        return true;
     }
 
     /**
@@ -52,7 +47,7 @@ class AuditLogModel extends Model
         }
         
         if ($entity !== null) {
-            $sql .= " AND ja.entite = ?";
+            $sql .= " AND ja.table_concernee = ?";
             $params[] = $entity;
         }
         
@@ -77,7 +72,7 @@ class AuditLogModel extends Model
         }
         
         if ($entity !== null) {
-            $countSql .= " AND entite = ?";
+            $countSql .= " AND table_concernee = ?";
             $countParams[] = $entity;
         }
         

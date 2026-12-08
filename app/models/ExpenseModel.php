@@ -136,6 +136,11 @@ class ExpenseModel extends Model
         
         if (empty($data['date_depense'])) {
             $errors['date_depense'] = 'La date est requise';
+        } elseif (!is_string($data['date_depense'])
+            || \DateTimeImmutable::createFromFormat('Y-m-d', $data['date_depense']) === false) {
+            $errors['date_depense'] = 'La date doit respecter le format AAAA-MM-JJ';
+        } elseif (\DateTimeImmutable::createFromFormat('Y-m-d', $data['date_depense'])->format('Y-m-d') !== $data['date_depense']) {
+            $errors['date_depense'] = 'La date sélectionnée n’est pas valide';
         }
         
         return $errors;

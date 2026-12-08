@@ -4,6 +4,7 @@
 
 PRAGMA foreign_keys = ON;
 
+
 -- Table des utilisateurs (authentification)
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -13,6 +14,8 @@ CREATE TABLE users (
     nom VARCHAR(100) NOT NULL,
     prenom VARCHAR(100) NOT NULL,
     actif BOOLEAN NOT NULL DEFAULT 1,
+    reset_token VARCHAR(64) NULL,
+    reset_token_expires DATETIME NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     deleted_at DATETIME NULL
@@ -35,10 +38,10 @@ CREATE TABLE articles (
     nom VARCHAR(200) NOT NULL,
     description TEXT,
     categorie_id INTEGER NOT NULL,
-    prix_achat DECIMAL(10,2) NOT NULL,
-    prix_vente DECIMAL(10,2) NOT NULL,
-    stock INTEGER NOT NULL DEFAULT 0,
-    stock_min INTEGER NOT NULL DEFAULT 5,
+    prix_achat DECIMAL(10,2) NOT NULL CHECK (prix_achat >= 0),
+    prix_vente DECIMAL(10,2) NOT NULL CHECK (prix_vente >= 0),
+    stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
+    stock_min INTEGER NOT NULL DEFAULT 5 CHECK (stock_min >= 0),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     deleted_at DATETIME NULL,
@@ -95,6 +98,7 @@ CREATE TABLE lignes_commande (
 -- Table des dépenses (entité optionnelle)
 CREATE TABLE depenses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    utilisateur_id INTEGER,
     description VARCHAR(255) NOT NULL,
     montant DECIMAL(10,2) NOT NULL,
     date_depense DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -102,7 +106,8 @@ CREATE TABLE depenses (
     notes TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    deleted_at DATETIME NULL
+    deleted_at DATETIME NULL,
+    FOREIGN KEY (utilisateur_id) REFERENCES users(id) ON DELETE SET NULL
 );
 
 -- Table du journal des actions (audit)

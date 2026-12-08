@@ -30,15 +30,18 @@
     <div class="container">
         <h1>Connexion</h1>
         
-        <?php if (Flight::has('success')): ?>
-            <div class="alert alert-success"><?= htmlspecialchars(Flight::get('success')) ?></div>
+        <?php if (!empty($success)): ?>
+            <div class="alert alert-success" role="status"><?= htmlspecialchars($success) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
         
         <?php if (isset($errors['general'])): ?>
             <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
         <?php endif; ?>
         
-        <form method="POST" action="/login" id="loginForm">
+        <form method="POST" action="/login" id="loginForm" data-loading-form>
             <?= \app\utils\CsrfHelper::field() ?>
             <div class="form-group">
                 <label for="email">Email *</label>

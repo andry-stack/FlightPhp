@@ -30,8 +30,11 @@
     <div class="container">
         <h1>Inscription</h1>
         
-        <?php if (Flight::has('success')): ?>
-            <div class="alert alert-success"><?= htmlspecialchars(Flight::get('success')) ?></div>
+        <?php if (!empty($success)): ?>
+            <div class="alert alert-success" role="status"><?= htmlspecialchars($success) ?></div>
+        <?php endif; ?>
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
         
         <?php if (isset($errors['general'])): ?>
@@ -42,7 +45,7 @@
             <?= \app\utils\CsrfHelper::field() ?>
             <div class="form-group">
                 <label for="email">Email *</label>
-                <input type="email" id="email" name="email" value="<?= htmlspecialchars($old['email'] ?? '') ?>" required>
+                <input type="email" id="email" name="email" maxlength="255" value="<?= htmlspecialchars($old['email'] ?? '') ?>" required>
                 <?php if (isset($errors['email'])): ?>
                     <div class="error"><?= htmlspecialchars($errors['email']) ?></div>
                 <?php endif; ?>
@@ -50,7 +53,7 @@
             
             <div class="form-group">
                 <label for="nom">Nom *</label>
-                <input type="text" id="nom" name="nom" value="<?= htmlspecialchars($old['nom'] ?? '') ?>" required>
+                <input type="text" id="nom" name="nom" maxlength="100" value="<?= htmlspecialchars($old['nom'] ?? '') ?>" required>
                 <?php if (isset($errors['nom'])): ?>
                     <div class="error"><?= htmlspecialchars($errors['nom']) ?></div>
                 <?php endif; ?>
@@ -58,7 +61,7 @@
             
             <div class="form-group">
                 <label for="prenom">Prénom *</label>
-                <input type="text" id="prenom" name="prenom" value="<?= htmlspecialchars($old['prenom'] ?? '') ?>" required>
+                <input type="text" id="prenom" name="prenom" maxlength="100" value="<?= htmlspecialchars($old['prenom'] ?? '') ?>" required>
                 <?php if (isset($errors['prenom'])): ?>
                     <div class="error"><?= htmlspecialchars($errors['prenom']) ?></div>
                 <?php endif; ?>
@@ -66,7 +69,7 @@
             
             <div class="form-group">
                 <label for="password">Mot de passe * (min. 8 caractères)</label>
-                <input type="password" id="password" name="password" required>
+                <input type="password" id="password" name="password" minlength="8" required>
                 <?php if (isset($errors['password'])): ?>
                     <div class="error"><?= htmlspecialchars($errors['password']) ?></div>
                 <?php endif; ?>

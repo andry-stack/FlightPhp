@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clients - Gestion Quincaillerie</title>
+    <link rel="stylesheet" href="/assets/css/app.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
@@ -27,18 +28,21 @@
     </style>
 </head>
 <body>
+    <?php require __DIR__ . '/../partials/navigation.php'; ?>
     <div class="container">
         <h1>Clients</h1>
         
         <div class="toolbar">
             <form method="GET" action="/customers" class="search-box">
-                <input type="text" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Rechercher (nom, email, téléphone)...">
+                <input type="search" name="search" value="<?= htmlspecialchars($search) ?>" placeholder="Rechercher (nom, email, téléphone)..." data-debounce-search>
                 <button type="submit" class="btn">Rechercher</button>
                 <?php if (!empty($search)): ?>
                     <a href="/customers" class="btn" style="background: #666;">Effacer</a>
                 <?php endif; ?>
             </form>
-            <a href="/customers/create" class="btn">Nouveau client</a>
+            <?php if (in_array($_SESSION['user_role'] ?? null, ['user', 'manager'], true)): ?>
+                <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/customers/create', $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn">Nouveau client</a>
+            <?php endif; ?>
         </div>
         
         <?php if (empty($customers)): ?>
@@ -70,8 +74,10 @@
                             <td><?= htmlspecialchars($customer['telephone'] ?? '-') ?></td>
                             <td><?= htmlspecialchars($customer['ville'] ?? '-') ?></td>
                             <td>
-                                <a href="/customers/<?= $customer['id'] ?>" style="color: #4CAF50; text-decoration: none; margin-right: 10px;">Voir</a>
-                                <a href="/customers/<?= $customer['id'] ?>/edit" style="color: #2196F3; text-decoration: none; margin-right: 10px;">Modifier</a>
+                                <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/customers/' . (int) $customer['id'], $return_to), ENT_QUOTES, 'UTF-8') ?>" class="customer-link">Voir</a>
+                                <?php if (in_array($_SESSION['user_role'] ?? null, ['user', 'manager'], true)): ?>
+                                    <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/customers/' . (int) $customer['id'] . '/edit', $return_to), ENT_QUOTES, 'UTF-8') ?>" class="customer-link">Modifier</a>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -110,5 +116,6 @@
             <?php endif; ?>
         <?php endif; ?>
     </div>
+    <?php require __DIR__ . '/../partials/page-end.php'; ?>
 </body>
 </html>

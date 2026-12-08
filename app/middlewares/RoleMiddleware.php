@@ -11,29 +11,28 @@ use flight\Engine;
  */
 class RoleMiddleware
 {
+    private Engine $app;
     private array $allowedRoles;
 
-    public function __construct(array $allowedRoles)
+    public function __construct(Engine $app, array $allowedRoles)
     {
+        $this->app = $app;
         $this->allowedRoles = $allowedRoles;
     }
 
-    public function before(Engine $app)
+    public function before(array $params): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
             session_start();
         }
 
         if (!isset($_SESSION['user_id'])) {
-            Flight::redirect('/login');
-            return false;
+            $this->app->response()->header('Location', '/login');
+            $this->app->halt(302, '', true);
         }
 
-        if (!in_array($_SESSION['user_role'], $this->allowedRoles)) {
-            Flight::halt(403, 'Accès non autorisé');
-            return false;
+        if (!in_array($_SESSION['user_role'] ?? null, $this->allowedRoles, true)) {
+            $this->app->halt(403, 'Accès non autorisé');
         }
-
-        return true;
     }
 }

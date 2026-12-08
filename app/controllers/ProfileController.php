@@ -3,6 +3,8 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\utils\FlashHelper;
+use \Flight;
 
 /**
  * Contrôleur pour la gestion du profil utilisateur
@@ -17,75 +19,109 @@ class ProfileController
         $this->userModel = new UserModel();
     }
 
-    /**
-     * Page de profil
-     */
-    public function index()
+    public function index(): void
     {
-        $userId = $_SESSION['user_id'];
-        $user = $this->userModel->find($userId);
-
+        $user = $this->userModel->find((int) $_SESSION['user_id']);
         if (!$user) {
-            Flight::redirect('/login');
+            FlashHelper::error('Votre session utilisateur est invalide. Veuillez vous reconnecter.');
+            Flight::redirect('/logout');
             return;
         }
 
         Flight::render('profile/index', [
             'user' => $user,
-            'errors' => Flight::get('errors') ?? []
+            'errors' => FlashHelper::get('errors', []),
+            'old' => FlashHelper::get('old', [])
         ]);
     }
 
-    /**
-     * Changement de mot de passe
-     */
-    public function changePassword()
+    public function updateProfile(): void
     {
-        $data = Flight::request()->data->getData();
-        $userId = $_SESSION['user_id'];
+        $submitted = Flight::request()->data->getData();
+        $userId = (int) $_SESSION['user_id'];
+        $data = [
+            'nom' => is_scalar($submitted['nom'] ?? null) ? trim((string) $submitted['nom']) : '',
+            'email' => is_scalar($submitted['email'] ?? null) ? trim((string) $submitted['email']) : ''
+        ];
 
-        // Validation CSRF
-        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
+        if (!\app\utils\CsrfHelper::validateToken($submitted['csrf_token'] ?? null)) {
+            FlashHelper::error('Le formulaire a expiré. Veuillez réessayer.');
             Flight::redirect('/profile');
             return;
         }
 
-        $errors = [];
-
-        // Vérifier l'ancien mot de passe
-        $user = $this->userModel->find($userId);
-        if (!password_verify($data['old_password'], $user['password_hash'])) {
-            $errors['old_password'] = 'L\'ancien mot de passe est incorrect';
+        $errors = $this->userModel->validateProfile($data, $userId);
+        if ($errors !== []) {
+            FlashHelper::withForm($errors, $data);
+            Flight::redirect('/profile#profile-information');
+            return;
         }
 
-        if (empty($data['new_password'])) {
+        if (!$this->userModel->updateProfile($userId, $data['nom'], $data['email'])) {
+            FlashHelper::error('La mise à jour du profil a échoué. Vérifiez que le compte existe encore.');
+            Flight::redirect('/profile');
+            return;
+        }
+
+        $_SESSION['user_nom'] = $data['nom'];
+        $_SESSION['user_email'] = $data['email'];
+        $_SESSION['user_name'] = trim(($_SESSION['user_prenom'] ?? '') . ' ' . $data['nom']);
+        FlashHelper::success('Vos informations ont été mises à jour.');
+        Flight::redirect('/profile');
+    }
+
+    public function changePassword(): void
+    {
+        $data = Flight::request()->data->getData();
+        $userId = (int) $_SESSION['user_id'];
+
+        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
+            FlashHelper::error('Le formulaire a expiré. Veuillez réessayer.');
+            Flight::redirect('/profile');
+            return;
+        }
+
+        $user = $this->userModel->find($userId);
+        if (!$user) {
+            FlashHelper::error('Votre session utilisateur est invalide. Veuillez vous reconnecter.');
+            Flight::redirect('/logout');
+            return;
+        }
+
+        $oldPassword = is_string($data['old_password'] ?? null) ? $data['old_password'] : '';
+        $newPassword = is_string($data['new_password'] ?? null) ? $data['new_password'] : '';
+        $confirmation = is_string($data['new_password_confirm'] ?? null) ? $data['new_password_confirm'] : '';
+        $errors = [];
+
+        if ($oldPassword === '' || !password_verify($oldPassword, $user['password_hash'])) {
+            $errors['old_password'] = 'L’ancien mot de passe est incorrect';
+        }
+
+        if ($newPassword === '') {
             $errors['new_password'] = 'Le nouveau mot de passe est requis';
-        } elseif (strlen($data['new_password']) < 8) {
+        } elseif (strlen($newPassword) < 8) {
             $errors['new_password'] = 'Le mot de passe doit contenir au moins 8 caractères';
         }
 
-        if (empty($data['new_password_confirm'])) {
+        if ($confirmation === '') {
             $errors['new_password_confirm'] = 'La confirmation du mot de passe est requise';
-        } elseif ($data['new_password'] !== $data['new_password_confirm']) {
+        } elseif ($newPassword !== $confirmation) {
             $errors['new_password_confirm'] = 'Les mots de passe ne correspondent pas';
         }
 
-        if (!empty($errors)) {
-            Flight::set('errors', $errors);
-            Flight::redirect('/profile');
+        if ($errors !== []) {
+            FlashHelper::set('errors', $errors);
+            Flight::redirect('/profile#password');
             return;
         }
 
-        // Mettre à jour le mot de passe
-        try {
-            $this->userModel->updatePassword($userId, $data['new_password']);
-            Flight::set('success', 'Mot de passe modifié avec succès');
-            Flight::redirect('/profile');
-        } catch (\Exception $e) {
-            $errors['general'] = 'Erreur lors de la modification du mot de passe';
-            Flight::set('errors', $errors);
-            Flight::redirect('/profile');
+        if (!$this->userModel->updatePassword($userId, $newPassword)) {
+            FlashHelper::error('La modification du mot de passe a échoué.');
+            Flight::redirect('/profile#password');
+            return;
         }
+
+        FlashHelper::success('Mot de passe modifié avec succès.');
+        Flight::redirect('/profile#password');
     }
 }

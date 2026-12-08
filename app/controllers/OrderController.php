@@ -2,9 +2,12 @@
 
 namespace app\controllers;
 
-use app\models\OrderModel;
 use app\models\ArticleModel;
 use app\models\CustomerModel;
+use app\models\OrderModel;
+use app\utils\FlashHelper;
+use app\utils\NavigationHelper;
+use \Flight;
 
 /**
  * Contrôleur pour la gestion des commandes
@@ -23,21 +26,26 @@ class OrderController
         $this->customerModel = new CustomerModel();
     }
 
-    /**
-     * Liste des commandes avec pagination
-     */
-    public function index()
+    public function index(): void
     {
-        $page = (int) (Flight::request()->query['page'] ?? 1);
-        $perPage = (int) (Flight::request()->query['per_page'] ?? 10);
-        
-        // Contrôle de propriété : un vendeur ne voit que ses commandes
-        $userId = null;
-        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'user') {
-            $userId = $_SESSION['user_id'];
+        $query = Flight::request()->query;
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $perPage = (int) ($query['per_page'] ?? 10);
+        $perPage = in_array($perPage, [10, 25, 50], true) ? $perPage : 10;
+        $period = is_string($query['period'] ?? null) ? $query['period'] : 'all';
+        $period = in_array($period, ['day', 'week', 'month', 'year', 'all'], true) ? $period : 'all';
+        $status = is_string($query['status'] ?? null) ? $query['status'] : 'all';
+        $status = in_array($status, ['all', 'active', 'en_cours', 'payee', 'annulee'], true) ? $status : 'all';
+        $search = is_string($query['search'] ?? null) ? trim($query['search']) : '';
+        $userId = ($_SESSION['user_role'] ?? null) === 'user' ? (int) $_SESSION['user_id'] : null;
+        $returnParams = $query;
+        unset($returnParams['return_to']);
+        $returnTo = '/orders';
+        if ($returnParams !== []) {
+            $returnTo .= '?' . http_build_query($returnParams);
         }
-        
-        $result = $this->orderModel->paginate($page, $perPage, $userId);
+
+        $result = $this->orderModel->paginate($page, $perPage, $userId, $period, $status, $search);
 
         Flight::render('orders/index', [
             'orders' => $result['data'],
@@ -46,14 +54,22 @@ class OrderController
                 'last' => $result['last_page'],
                 'total' => $result['total'],
                 'per_page' => $result['per_page']
-            ]
+            ],
+            'totals' => [
+                'count' => $result['total'],
+                'ht' => $result['total_ht'],
+                'ttc' => $result['total_ttc']
+            ],
+            'filters' => [
+                'period' => $period,
+                'status' => $status,
+                'search' => $search
+            ],
+            'return_to' => NavigationHelper::sanitizeReturnTo($returnTo, '/orders')
         ]);
     }
 
-    /**
-     * Formulaire de création de commande
-     */
-    public function createForm()
+    public function createForm(): void
     {
         $clients = $this->customerModel->all();
         $articles = $this->articleModel->paginate(1, 1000)['data'];
@@ -61,158 +77,201 @@ class OrderController
         Flight::render('orders/create', [
             'clients' => $clients,
             'articles' => $articles,
-            'errors' => Flight::get('errors') ?? [],
-            'old' => Flight::get('old') ?? []
+            'errors' => FlashHelper::get('errors', []),
+            'old' => FlashHelper::get('old', []),
+            'return_to' => NavigationHelper::sanitizeReturnTo(Flight::request()->query['return_to'] ?? null, '/orders')
         ]);
     }
 
-    /**
-     * Création d'une commande
-     */
-    public function create()
+    public function create(): void
     {
-        $data = Flight::request()->data->getData();
-        
-        // Validation CSRF
-        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
-            Flight::redirect('/orders/create');
-            return;
-        }
-        
-        // Validation
-        $errors = $this->validateOrder($data);
-        
-        if (!empty($errors)) {
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
-            Flight::redirect('/orders/create');
-            return;
-        }
-
-        // Préparer les données de commande
-        $orderData = [
-            'client_id' => $data['client_id'],
-            'utilisateur_id' => $_SESSION['user_id'],
-            'statut' => 'en_cours'
+        $submitted = Flight::request()->data->getData();
+        $returnTo = NavigationHelper::sanitizeReturnTo($submitted['return_to'] ?? null, '/orders');
+        $old = [
+            'client_id' => is_scalar($submitted['client_id'] ?? null) ? (string) $submitted['client_id'] : '',
+            'articles' => is_array($submitted['articles'] ?? null) ? $submitted['articles'] : [],
+            'quantites' => is_array($submitted['quantites'] ?? null) ? $submitted['quantites'] : []
         ];
 
-        // Préparer les lignes
-        $lines = [];
-        foreach ($data['articles'] as $articleId) {
-            $qty = $data['quantites'][$articleId] ?? 1;
-            if ($qty > 0) {
-                $article = $this->articleModel->find($articleId);
-                if ($article && $article['stock'] >= $qty) {
-                    $lines[] = [
-                        'article_id' => $articleId,
-                        'quantite' => $qty,
-                        'prix_unitaire_ht' => $article['prix_vente']
-                    ];
-                }
-            }
+        if (!\app\utils\CsrfHelper::validateToken($submitted['csrf_token'] ?? null)) {
+            FlashHelper::error('Le formulaire a expiré. Veuillez réessayer.');
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/create', $returnTo));
+            return;
         }
 
-        if (empty($lines)) {
-            $errors['articles'] = 'Vous devez ajouter au moins un article';
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
-            Flight::redirect('/orders/create');
+        [$errors, $lines, $clientId] = $this->validateOrder($old);
+        if ($errors !== []) {
+            FlashHelper::withForm($errors, $old);
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/create', $returnTo));
             return;
         }
 
         try {
-            $orderId = $this->orderModel->createWithLines($orderData, $lines);
-            Flight::set('success', 'Commande créée avec succès');
-            Flight::redirect('/orders/' . $orderId);
-        } catch (\Exception $e) {
-            $errors['general'] = 'Erreur lors de la création : ' . $e->getMessage();
-            Flight::set('errors', $errors);
-            Flight::set('old', $data);
-            Flight::redirect('/orders/create');
+            $orderId = $this->orderModel->createWithLines([
+                'client_id' => $clientId,
+                'utilisateur_id' => (int) $_SESSION['user_id'],
+                'statut' => 'en_cours'
+            ], $lines);
+            FlashHelper::success('Commande créée avec succès.');
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $orderId, $returnTo));
+        } catch (\DomainException $e) {
+            FlashHelper::withForm(
+                ['general' => 'Le stock vient de changer. Vérifiez les quantités puis réessayez.'],
+                $old
+            );
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/create', $returnTo));
+        } catch (\PDOException $e) {
+            error_log($e->getMessage());
+            FlashHelper::withForm(
+                ['general' => 'Une erreur est survenue pendant la création de la commande.'],
+                $old
+            );
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/create', $returnTo));
         }
     }
 
-    /**
-     * Détail d'une commande
-     */
-    public function show(int $id)
+    public function show(string $id): void
     {
+        $id = (int) $id;
         $order = $this->orderModel->findWithLines($id);
-
         if (!$order) {
             Flight::halt(404, 'Commande non trouvée');
         }
 
-        // Contrôle de propriété
-        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'user') {
-            if (!$this->orderModel->belongsToUser($id, $_SESSION['user_id'])) {
-                Flight::halt(403, 'Accès non autorisé');
-            }
+        if (($_SESSION['user_role'] ?? null) === 'user'
+            && !$this->orderModel->belongsToUser($id, (int) $_SESSION['user_id'])) {
+            Flight::halt(403, 'Accès non autorisé');
         }
 
         Flight::render('orders/show', [
-            'order' => $order
+            'order' => $order,
+            'return_to' => NavigationHelper::sanitizeReturnTo(Flight::request()->query['return_to'] ?? null, '/orders')
         ]);
     }
 
-    /**
-     * Annulation d'une commande
-     */
-    public function cancel(int $id)
+    public function cancel(string $id): void
     {
+        $id = (int) $id;
         $data = Flight::request()->data->getData();
-
-        // Validation CSRF
+        $returnTo = NavigationHelper::sanitizeReturnTo($data['return_to'] ?? null, '/orders');
         if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            Flight::set('error', 'Erreur de sécurité. Veuillez réessayer.');
-            Flight::redirect('/orders/' . $id);
+            FlashHelper::error('Le formulaire a expiré. Rechargez la page et réessayez.');
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $id, $returnTo));
             return;
         }
 
         $order = $this->orderModel->find($id);
-
         if (!$order) {
             Flight::halt(404, 'Commande non trouvée');
         }
-
-        // Contrôle de propriété
-        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'user') {
-            if (!$this->orderModel->belongsToUser($id, $_SESSION['user_id'])) {
-                Flight::halt(403, 'Accès non autorisé');
-            }
-        }
-
-        // Seuls les gestionnaires peuvent annuler
-        if ($_SESSION['user_role'] !== 'manager' && $_SESSION['user_role'] !== 'admin') {
-            Flight::halt(403, 'Accès non autorisé');
+        if ($order['statut'] !== 'en_cours') {
+            FlashHelper::error('Seule une commande en cours peut être annulée.');
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $id, $returnTo));
+            return;
         }
 
         try {
-            $this->orderModel->cancel($id);
-            Flight::set('success', 'Commande annulée avec succès');
-            Flight::redirect('/orders/' . $id);
+            if (!$this->orderModel->cancel($id)) {
+                FlashHelper::error('La commande a déjà été modifiée et n’a pas été annulée.');
+            } else {
+                FlashHelper::success('Commande annulée; le stock a été restauré.');
+            }
         } catch (\Exception $e) {
-            Flight::set('error', 'Erreur lors de l\'annulation');
-            Flight::redirect('/orders/' . $id);
+            FlashHelper::error('Une erreur est survenue pendant l’annulation de la commande.');
         }
+        Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $id, $returnTo));
     }
 
-    /**
-     * Validation des données de commande
-     */
+    public function delete(string $id): void
+    {
+        $id = (int) $id;
+        $data = Flight::request()->data->getData();
+        $returnTo = NavigationHelper::sanitizeReturnTo($data['return_to'] ?? null, '/orders');
+        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
+            FlashHelper::error('Le formulaire a expiré. Rechargez la page et réessayez.');
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $id, $returnTo));
+            return;
+        }
+
+        $order = $this->orderModel->find($id);
+        if (!$order) {
+            Flight::halt(404, 'Commande non trouvée');
+        }
+        if ($order['statut'] !== 'annulee') {
+            FlashHelper::error('Seule une commande annulée peut être placée dans la corbeille.');
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $id, $returnTo));
+            return;
+        }
+        if (!$this->orderModel->delete($id)) {
+            FlashHelper::error('La commande n’a pas pu être déplacée dans la corbeille.');
+            Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $id, $returnTo));
+            return;
+        }
+
+        FlashHelper::success('Commande déplacée dans la corbeille.');
+        Flight::redirect($returnTo);
+    }
+
     private function validateOrder(array $data): array
     {
         $errors = [];
-
-        if (empty($data['client_id'])) {
-            $errors['client_id'] = 'Le client est requis';
+        $clientId = filter_var($data['client_id'], FILTER_VALIDATE_INT);
+        if ($clientId === false || $clientId < 1 || !$this->customerModel->find($clientId)) {
+            $errors['client_id'] = 'Sélectionnez un client actif.';
+            $clientId = null;
         }
 
-        if (empty($data['articles']) || !is_array($data['articles'])) {
-            $errors['articles'] = 'Vous devez sélectionner au moins un article';
+        $selectedIds = $data['articles'];
+        if ($selectedIds === []) {
+            $errors['articles'] = 'Sélectionnez au moins un article.';
+            return [$errors, [], $clientId];
         }
 
-        return $errors;
+        $ids = [];
+        foreach ($selectedIds as $value) {
+            if (!is_scalar($value)) {
+                $errors['articles'] = 'La sélection d’articles est invalide.';
+                continue;
+            }
+            $articleId = filter_var($value, FILTER_VALIDATE_INT);
+            if ($articleId === false || $articleId < 1 || in_array($articleId, $ids, true)) {
+                $errors['articles'] = 'La sélection d’articles est invalide.';
+                continue;
+            }
+            $ids[] = $articleId;
+        }
+
+        $lines = [];
+        foreach ($ids as $articleId) {
+            $article = $this->articleModel->find($articleId);
+            $quantityValue = $data['quantites'][$articleId] ?? null;
+            $quantity = is_scalar($quantityValue)
+                ? filter_var($quantityValue, FILTER_VALIDATE_INT)
+                : false;
+            if (!$article) {
+                $errors['articles'] = 'Un article sélectionné n’est plus disponible.';
+                continue;
+            }
+            if ($quantity === false || $quantity < 1) {
+                $errors['quantites'][$articleId] = 'La quantité doit être un entier supérieur à zéro.';
+                continue;
+            }
+            if ($quantity > (int) $article['stock']) {
+                $errors['quantites'][$articleId] = 'La quantité dépasse le stock disponible.';
+                continue;
+            }
+
+            $lines[] = [
+                'article_id' => $articleId,
+                'quantite' => $quantity,
+                'prix_unitaire_ht' => (float) $article['prix_vente']
+            ];
+        }
+
+        if ($lines === [] && !isset($errors['articles'])) {
+            $errors['articles'] = 'Aucune ligne de commande valide.';
+        }
+
+        return [$errors, $lines, $clientId];
     }
 }

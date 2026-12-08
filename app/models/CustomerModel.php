@@ -39,8 +39,11 @@ class CustomerModel extends Model
         
         // Tri
         $sortBy = $sortBy ?? 'nom';
-        $sortOrder = $sortOrder ?? 'ASC';
-        $allowedColumns = ['nom', 'prenom', 'email', 'ville', 'date_creation'];
+        $sortOrder = strtoupper($sortOrder ?? 'ASC');
+        if (!in_array($sortOrder, ['ASC', 'DESC'], true)) {
+            $sortOrder = 'ASC';
+        }
+        $allowedColumns = ['nom', 'prenom', 'email', 'ville', 'created_at'];
         if (in_array($sortBy, $allowedColumns)) {
             $sql .= " ORDER BY $sortBy $sortOrder";
         } else {
@@ -150,7 +153,7 @@ class CustomerModel extends Model
     {
         $errors = [];
 
-        if (empty($data['nom'])) {
+        if (empty(trim($data['nom'] ?? ''))) {
             $errors['nom'] = 'Le nom est requis';
         } elseif (strlen($data['nom']) > 100) {
             $errors['nom'] = 'Le nom ne peut pas dépasser 100 caractères';
@@ -163,13 +166,25 @@ class CustomerModel extends Model
         if (!empty($data['email']) && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'L\'email n\'est pas valide';
         }
+        if (!empty($data['email']) && strlen($data['email']) > 255) {
+            $errors['email'] = 'L\'email ne peut pas dépasser 255 caractères';
+        }
 
         if (!empty($data['telephone']) && !preg_match('/^[0-9\+\-\s]+$/', $data['telephone'])) {
             $errors['telephone'] = 'Le numéro de téléphone n\'est pas valide';
         }
+        if (!empty($data['telephone']) && strlen($data['telephone']) > 20) {
+            $errors['telephone'] = 'Le numéro de téléphone ne peut pas dépasser 20 caractères';
+        }
 
         if (!empty($data['code_postal']) && !preg_match('/^[0-9]{5}$/', $data['code_postal'])) {
             $errors['code_postal'] = 'Le code postal doit contenir 5 chiffres';
+        }
+
+        foreach ([ 'ville' => 100, 'code_postal' => 10 ] as $field => $maxLength) {
+            if (!empty($data[$field]) && strlen($data[$field]) > $maxLength) {
+                $errors[$field] = 'Ce champ ne peut pas dépasser ' . $maxLength . ' caractères';
+            }
         }
 
         return $errors;

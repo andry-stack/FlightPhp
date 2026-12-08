@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Client - Gestion Quincaillerie</title>
+    <link rel="stylesheet" href="/assets/css/app.css">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
@@ -29,12 +30,22 @@
     </style>
 </head>
 <body>
+    <?php require __DIR__ . '/../partials/navigation.php'; ?>
     <div class="container">
         <h1>Fiche Client</h1>
         
         <div class="toolbar">
-            <a href="/customers" class="btn">← Retour à la liste</a>
-            <a href="/customers/<?= $customer['id'] ?>/edit" class="btn btn-secondary">Modifier</a>
+            <a href="<?= htmlspecialchars($return_to ?? '/customers', ENT_QUOTES, 'UTF-8') ?>" class="btn">← Retour à la liste</a>
+            <?php if (in_array($_SESSION['user_role'] ?? null, ['user', 'manager'], true)): ?>
+                <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/customers/' . (int) $customer['id'] . '/edit', $return_to ?? '/customers'), ENT_QUOTES, 'UTF-8') ?>" class="btn btn-secondary">Modifier</a>
+            <?php endif; ?>
+            <?php if (($_SESSION['user_role'] ?? null) === 'manager'): ?>
+                <form method="POST" action="/customers/<?= (int) $customer['id'] ?>/delete" onsubmit="return confirm('Placer ce client dans la corbeille ?');" data-loading-form>
+                    <?= \app\utils\CsrfHelper::field() ?>
+                    <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to ?? '/customers', ENT_QUOTES, 'UTF-8') ?>">
+                    <button type="submit" class="btn btn-danger">Supprimer</button>
+                </form>
+            <?php endif; ?>
         </div>
         
         <div class="card">
@@ -123,5 +134,6 @@
             <?php endif; ?>
         </div>
     </div>
+    <?php require __DIR__ . '/../partials/page-end.php'; ?>
 </body>
 </html>

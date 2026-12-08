@@ -28,19 +28,44 @@
     </style>
 </head>
 <body>
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <?php require __DIR__ . '/../partials/navigation.php'; ?>
+    <?php
+    $sellerLabels = array_map(static function (\flight\util\Collection $article): string {
+        return substr((string) $article['nom'], 0, 20);
+    }, $best_sellers);
+    $sellerQuantities = array_map(static function (\flight\util\Collection $article): int {
+        return (int) ($article['total_vendu'] ?? 0);
+    }, $best_sellers);
+    ?>
     <div class="container">
         <h1>Tableau de bord</h1>
+
+        <form method="GET" action="/dashboard" class="dashboard-period">
+            <label for="period">Période des ventes</label>
+            <select id="period" name="period">
+                <?php foreach (['day' => 'Aujourd’hui', 'week' => '7 derniers jours', 'month' => 'Ce mois', 'year' => 'Cette année', 'all' => 'Toutes les dates'] as $value => $label): ?>
+                    <option value="<?= $value ?>" <?= $selected_period === $value ? 'selected' : '' ?>><?= $label ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="btn">Afficher</button>
+        </form>
         
         <div class="stats-grid">
             <div class="stat-card">
                 <h3>Ventes du jour</h3>
-                <div class="value"><?= number_format($sales_day['total_ttc'], 2, ',', ' ') ?> €</div>
-                <div class="sub"><?= $sales_day['nb_commandes'] ?> commande(s)</div>
+                <a class="value" href="/orders?period=day&amp;status=active"><?= number_format((float) $sales_day['total_ttc'], 2, ',', ' ') ?> €</a>
+                <div class="sub"><?= (int) $sales_day['nb_commandes'] ?> commande(s)</div>
             </div>
             <div class="stat-card">
-                <h3>Ventes du mois</h3>
-                <div class="value"><?= number_format($sales_month['total_ttc'], 2, ',', ' ') ?> €</div>
-                <div class="sub"><?= $sales_month['nb_commandes'] ?> commande(s)</div>
+                <h3>Ventes — <?= htmlspecialchars($selected_period_label) ?></h3>
+                <a class="value" href="/orders?period=<?= urlencode($selected_period) ?>&amp;status=active"><?= number_format((float) $sales_selected['total_ttc'], 2, ',', ' ') ?> €</a>
+                <div class="sub"><?= (int) $sales_selected['nb_commandes'] ?> commande(s) non annulée(s)</div>
+            </div>
+            <div class="stat-card">
+                <h3>Commandes en attente</h3>
+                <a class="value" href="/orders?period=all&amp;status=en_cours"><?= (int) $pending_orders ?></a>
+                <div class="sub">À traiter</div>
             </div>
             <div class="stat-card">
                 <h3>Articles en stock bas</h3>
@@ -55,7 +80,7 @@
                 <canvas id="bestSellersChart"></canvas>
             </div>
             <div class="chart-card">
-                <h2>Ventes du mois (HT vs TTC)</h2>
+                <h2>Ventes — <?= htmlspecialchars($selected_period_label) ?> (HT vs TTC)</h2>
                 <canvas id="salesChart"></canvas>
             </div>
         </div>
@@ -123,18 +148,10 @@
         new Chart(bestSellersCtx, {
             type: 'bar',
             data: {
-                labels: [
-                    <?php foreach ($best_sellers as $article): ?>
-                        '<?= htmlspecialchars(substr($article['nom'], 0, 20)) ?>',
-                    <?php endforeach; ?>
-                ],
+                labels: <?= json_encode($sellerLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
                 datasets: [{
                     label: 'Quantité vendue',
-                    data: [
-                        <?php foreach ($best_sellers as $article): ?>
-                            <?= $article['total_vendu'] ?? 0 ?>,
-                        <?php endforeach; ?>
-                    ],
+                    data: <?= json_encode($sellerQuantities) ?>,
                     backgroundColor: 'rgba(76, 175, 80, 0.8)',
                     borderColor: 'rgba(76, 175, 80, 1)',
                     borderWidth: 1
@@ -155,11 +172,8 @@
             data: {
                 labels: ['HT', 'TTC'],
                 datasets: [{
-                    label: 'Ventes du mois',
-                    data: [
-                        <?= $sales_month['total_ht'] ?>,
-                        <?= $sales_month['total_ttc'] ?>
-                    ],
+                    label: 'Ventes de la période choisie',
+                    data: <?= json_encode([(float) $sales_selected['total_ht'], (float) $sales_selected['total_ttc']]) ?>,
                     backgroundColor: [
                         'rgba(33, 150, 243, 0.8)',
                         'rgba(76, 175, 80, 0.8)'
@@ -179,5 +193,6 @@
             }
         });
     </script>
+<?php require __DIR__ . '/../partials/page-end.php'; ?>
 </body>
 </html>

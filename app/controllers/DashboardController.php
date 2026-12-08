@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\OrderModel;
 use app\models\ArticleModel;
+use \Flight;
 
 /**
  * Contrôleur pour le tableau de bord
@@ -25,10 +26,22 @@ class DashboardController
      */
     public function index()
     {
-        // Statistiques de ventes
+        $period = Flight::request()->query['period'] ?? 'month';
+        $period = is_string($period) && in_array($period, ['day', 'week', 'month', 'year', 'all'], true)
+            ? $period
+            : 'month';
+        $periodLabels = [
+            'day' => 'Aujourd’hui',
+            'week' => '7 derniers jours',
+            'month' => 'Ce mois',
+            'year' => 'Cette année',
+            'all' => 'Toutes les dates'
+        ];
+
         $salesDay = $this->orderModel->getSalesStats('day');
-        $salesMonth = $this->orderModel->getSalesStats('month');
-        
+        $salesSelected = $this->orderModel->getSalesStats($period);
+        $pendingOrders = $this->orderModel->getPendingOrdersCount();
+
         // Articles les plus vendus
         $bestSellers = $this->articleModel->getBestSellers(10);
         
@@ -45,7 +58,10 @@ class DashboardController
 
         Flight::render('dashboard/index', [
             'sales_day' => $salesDay,
-            'sales_month' => $salesMonth,
+            'sales_selected' => $salesSelected,
+            'selected_period' => $period,
+            'selected_period_label' => $periodLabels[$period],
+            'pending_orders' => $pendingOrders,
             'best_sellers' => $bestSellers,
             'low_stock' => $lowStock,
             'recent_orders' => $recentOrders

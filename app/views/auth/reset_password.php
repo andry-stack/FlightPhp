@@ -27,15 +27,18 @@
     <div class="container">
         <h1>Réinitialiser le mot de passe</h1>
         
+        <?php if (!empty($error)): ?>
+            <div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div>
+        <?php endif; ?>
         <?php if (isset($errors['general'])): ?>
             <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
         <?php endif; ?>
         
-        <form method="POST" action="/reset-password/<?= $token ?>" id="resetForm">
+        <form method="POST" action="/reset-password/<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>" id="resetForm">
             <?= \app\utils\CsrfHelper::field() ?>
             <div class="form-group">
                 <label for="password">Nouveau mot de passe * (min. 8 caractères)</label>
-                <input type="password" id="password" name="password" required>
+                <input type="password" id="password" name="password" minlength="8" required>
                 <?php if (isset($errors['password'])): ?>
                     <div class="error"><?= htmlspecialchars($errors['password']) ?></div>
                 <?php endif; ?>
@@ -43,7 +46,7 @@
             
             <div class="form-group">
                 <label for="password_confirm">Confirmer le mot de passe *</label>
-                <input type="password" id="password_confirm" name="password_confirm" required>
+                <input type="password" id="password_confirm" name="password_confirm" minlength="8" required>
                 <?php if (isset($errors['password_confirm'])): ?>
                     <div class="error"><?= htmlspecialchars($errors['password_confirm']) ?></div>
                 <?php endif; ?>

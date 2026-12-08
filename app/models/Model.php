@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use \Flight;
 use flight\database\PdoWrapper;
 
 /**
@@ -42,8 +43,7 @@ abstract class Model
         if ($this->softDelete) {
             $sql .= " AND deleted_at IS NULL";
         }
-        $result = $this->db->fetchRow($sql, [$id]);
-        return $result ?: null;
+        return $this->fetchOne($sql, [$id]);
     }
 
     /**
@@ -108,8 +108,8 @@ abstract class Model
         $params = array_values($data);
         $params[] = $id;
         
-        $this->db->runQuery($sql, $params);
-        return $this->db->rowCount() > 0;
+        $statement = $this->db->runQuery($sql, $params);
+        return $statement->rowCount() > 0;
     }
 
     /**
@@ -121,14 +121,14 @@ abstract class Model
             // Suppression logique
             $sql = "UPDATE {$this->table} SET deleted_at = CURRENT_TIMESTAMP 
                     WHERE {$this->primaryKey} = ?";
-            $this->db->runQuery($sql, [$id]);
+            $statement = $this->db->runQuery($sql, [$id]);
         } else {
             // Suppression définitive
             $sql = "DELETE FROM {$this->table} WHERE {$this->primaryKey} = ?";
-            $this->db->runQuery($sql, [$id]);
+            $statement = $this->db->runQuery($sql, [$id]);
         }
         
-        return $this->db->rowCount() > 0;
+        return $statement->rowCount() > 0;
     }
 
     /**
@@ -144,8 +144,22 @@ abstract class Model
      */
     protected function queryOne(string $sql, array $params = []): ?array
     {
+        return $this->fetchOne($sql, $params);
+    }
+
+    protected function fetchOne(string $sql, array $params = []): ?array
+    {
         $result = $this->db->fetchRow($sql, $params);
-        return $result ?: null;
+
+        if ($result instanceof \flight\util\Collection) {
+            $result = $result->getData();
+        }
+
+        if (!is_array($result)) {
+            throw new \UnexpectedValueException('La base de données a retourné un résultat inattendu.');
+        }
+
+        return $result === [] ? null : $result;
     }
 
     /**
