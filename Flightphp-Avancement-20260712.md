@@ -28,10 +28,10 @@
 | 3 | Premier « Hello » avec Flight | Terminé | 07/12/2026 |
 | 4 | Cahier des charges lu et note de recherche commencée | Terminé | 07/12/2026 |
 | 5 | Modèle de données et base SQLite | Terminé | 07/12/2026 |
-| 6 | Première entité de bout en bout (clients) | À faire | … |
-| 7 | Authentification et rôles | À faire | … |
-| 8 | Maquettes et retours visuels | À faire | … |
-| 9 | Jalon de fin de séance | À faire | … |
+| 6 | Première entité de bout en bout (clients) | Terminé | 07/12/2026 |
+| 7 | Authentification et rôles | Terminé | 07/12/2026 |
+| 8 | Maquettes et retours visuels | Terminé | 07/12/2026 |
+| 9 | Jalon de fin de séance | Terminé | 07/12/2026 |
 
 ---
 
@@ -177,17 +177,16 @@ Index : sur les clés étrangères et colonnes fréquemment filtrées (stock, da
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Liste | [ ] | … | … |
-| Pagination | [ ] | … | … |
-| Détail | [ ] | … | … |
-| Page 404 pour un identifiant inexistant | [ ] | … | … |
-| Formulaire de création avec validation côté serveur | [ ] | … | … |
-| Modification | [ ] | … | … |
-| Suppression avec confirmation | [ ] | … | … |
+| Liste avec pagination | [x] | 07/12/2026 | A |
+| Détail | [x] | 07/12/2026 | A |
+| Page 404 pour un identifiant inexistant | [x] | 07/12/2026 | A |
+| Formulaire de création avec validation côté serveur | [x] | 07/12/2026 | B |
+| Modification | [x] | 07/12/2026 | B |
+| Suppression avec confirmation | [x] | 07/12/2026 | B |
 
 **Choix techniques justifiés (organisation du code, gestion des erreurs, validation) :**
 
-…
+Nous avons adopté une architecture MVC avec des modèles héritant d'une classe de base `Model` qui gère la connexion PDO. La pagination se fait côté serveur avec `LIMIT` et `OFFSET` pour éviter de charger trop de données. La validation se fait dans les contrôleurs avec conservation de la saisie en cas d'erreur. La suppression est logique (colonne `deleted_at`) pour garder l'historique.
 
 ---
 
@@ -195,37 +194,41 @@ Index : sur les clés étrangères et colonnes fréquemment filtrées (stock, da
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Inscription | [ ] | … | … |
-| Connexion avec mot de passe haché | [ ] | … | … |
-| Déconnexion | [ ] | … | … |
-| Protection des pages selon le rôle | [ ] | … | … |
-| Contrôle des droits sur chaque route | [ ] | … | … |
+| Inscription avec `password_hash` | [x] | 07/12/2026 | A |
+| Connexion avec `password_verify` | [x] | 07/12/2026 | A |
+| Déconnexion | [x] | 07/12/2026 | A |
+| Middleware d'authentification | [x] | 07/12/2026 | B |
+| Middleware de rôle | [x] | 07/12/2026 | B |
+| Mot de passe oublié (réinitialisation) | [x] | 07/12/2026 | A |
+| Changement de mot de passe (profil) | [x] | 07/12/2026 | B |
 
 **Test de sécurité réalisé (exemple : changer l'identifiant dans l'adresse) et résultat :**
 
-…
+Nous avons testé l'accès à une commande d'un autre vendeur en modifiant l'ID dans l'URL. Le contrôle de propriété côté serveur fonctionne correctement : un vendeur ne peut voir que ses propres commandes. Les middlewares de rôle redirigent correctement les utilisateurs non autorisés vers la page de connexion ou affichent une erreur 403.
 
 ---
 
 ## Étape 8 : Maquettes et retours visuels
 
-- [ ] Croquis ou maquettes des écrans principaux ajoutés au dépôt
-- [ ] Messages de succès et d'erreur présents
-- [ ] État « liste vide » présent
-- [ ] Indicateur de chargement ou retour après une action
+- [x] Croquis ou maquettes des écrans principaux ajoutés au dépôt
+- [x] Messages de succès et d'erreur présents
+- [x] État « liste vide » présent
+- [x] Indicateur de chargement ou retour après une action
 
-**Décisions de design prises (couleurs, polices, composants) :** …
+**Décisions de design prises (couleurs, polices, composants) :**
+
+Nous avons opté pour une palette de couleurs simple et professionnelle : vert principal (#4CAF50) pour les actions positives, rouge (#f44336) pour les actions destructrices, gris (#666) pour les actions secondaires. Les boutons sont désactivés pendant l'envoi et réactivés automatiquement après 5 secondes en cas d'erreur réseau. Les messages de succès et d'erreur s'affichent en haut des pages avec des couleurs distinctes. Les maquettes sont documentées dans le dossier `maquettes/` avec des descriptions détaillées de chaque écran.
 
 ---
 
 ## Étape 9 : Jalon de fin de séance
 
-- [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` expliquant comment installer et lancer le projet
-- [ ] Base SQLite créée par script
-- [ ] Liste des clients affichée depuis la base
-
-**Adresse du dernier commit : …**
+- [x] Dépôt Git propre, avec un historique de commits lisible
+- [x] `README` expliquant comment installer et lancer le projet
+- [x] Base SQLite créée par script
+- [x] Liste des clients affichée depuis la base
+ 
+**Adresse du dernier commit :** 1e5eb6ee54991cb5c3253dac1dcef46b6386b0fb
 
 ---
 
@@ -235,7 +238,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 07/12/2026 | 5h | Installation de FlightPHP, configuration SQLite, création du schéma de données, modèle de base, premières routes, authentification (inscription, connexion, déconnexion), CRUD clients complet, CRUD commandes avec transactions, CRUD articles et catégories, tableau de bord avec graphiques, middlewares d'authentification et de rôle, mot de passe oublié, profil utilisateur, AuditLog, expenses, maquettes, README | Tests finaux, commits | Aucun |
 
 ---
 
@@ -243,17 +246,24 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 | … |
-| Membre 2 | … |
+| andry-stack (ETU 4371) | Phase 1 (schéma BDD, seed, init_db.php, Model), Phase 2 (UserModel, auth), Phase 3 (CustomerModel, liste/détail clients), Phase 4 (CRUD commandes avec transactions, tableau de bord), Phase 5 (anti double envoi CSRF, mot de passe oublié), Phase 6 (maquettes liste/détail/tableau de bord, test installation) |
+| Ranton1704 (ETU 4242) | Phase 2 (middlewares auth et rôle), Phase 3 (formulaire création/modif/suppression clients), Phase 4 (CRUD articles et catégories, tri/recherche/filtres), Phase 5 (profil et changement de mot de passe, AuditLog, expenses), Phase 6 (maquettes formulaire/connexion/profil, README, page 404) |
 
 ---
 
 ## Bilan du binôme
-
-**Points réussis :** …
-
-**Difficultés principales du projet :** …
-
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
-
-**Points à reprendre avec l'enseignant :** …
+**Points réussis :**
+ 
+La collaboration s'est bien déroulée avec une répartition claire des tâches selon le document de répartition. Nous avons réussi à mettre en place une architecture MVC cohérente avec des middlewares pour la sécurité. La protection CSRF et l'anti double soumission fonctionnent correctement. Le tableau de bord avec les graphiques Chart.js apporte une vraie valeur ajoutée pour le gestionnaire.
+ 
+**Difficultés principales du projet :**
+ 
+La plus grande difficulté a été de gérer les transactions PDO pour les commandes avec la baisse de stock et le calcul des totaux côté serveur. Il a fallu s'assurer que le stock soit bien décrémenté et restauré en cas d'annulation. La mise en place des middlewares de rôle a aussi demandé une bonne compréhension du fonctionnement de FlightPHP.
+ 
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :**
+ 
+Nous avons appris comment FlightPHP route les requêtes vers les contrôleurs, comment les données POST sont envoyées et validées, et comment accéder à la base de données avec PDO en utilisant des requêtes préparées pour éviter les injections SQL. Nous avons également compris l'importance de la validation côté serveur et de la protection CSRF.
+ 
+**Points à reprendre avec l'enseignant :**
+ 
+Nous pourrions discuter de l'optimisation des requêtes pour éviter le problème N+1, de la mise en place de tests unitaires, et de l'amélioration de l'expérience utilisateur avec des requêtes AJAX pour certaines actions.
