@@ -38,8 +38,8 @@ Aucun point bloquant identifié à ce stade. Les prérequis du niveau 1 sont con
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Produits et catégories | En cours | … |
-| 2 | Commandes et lignes de commande | À faire | … |
+| 1 | Produits et catégories | Terminé | 08/12/2026 |
+| 2 | Commandes et lignes de commande | En cours | … |
 | 3 | Tri, recherche et filtres | À faire | … |
 | 4 | Formulaires complets | À faire | … |
 | 5 | Suppression logique et suppression définitive | À faire | … |
@@ -55,15 +55,17 @@ Aucun point bloquant identifié à ce stade. Les prérequis du niveau 1 sont con
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Category` et `Product` ajoutées au schéma | [ ] | … | … |
-| Liste des produits avec leur catégorie | [ ] | … | … |
-| Détail d'un produit | [ ] | … | … |
-| Création et modification d'un produit (prix, stock, catégorie) | [ ] | … | … |
-| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [ ] | … | … |
+| Tables `Category` et `Product` ajoutées au schéma | [x] | 08/12/2026 | ETU 2 |
+| Liste des produits avec leur catégorie | [x] | 08/12/2026 | ETU 2 |
+| Détail d'un produit | [x] | 08/12/2026 | ETU 2 |
+| Création et modification d'un produit (prix, stock, catégorie) | [x] | 08/12/2026 | ETU 2 |
+| Droits : lecture pour l'utilisateur, écriture pour le gestionnaire | [x] | 08/12/2026 | ETU 2 |
 
 **Choix de modélisation justifiés (clés étrangères, contraintes sur le prix et le stock) :**
 
-…
+Les articles référencent une catégorie via `categorie_id` avec une clé étrangère (`ON DELETE RESTRICT`) pour éviter les suppressions incohérentes.
+Les contraintes de validation imposent des valeurs positives pour `prix_achat`, `prix_vente`, `stock` et `stock_min`.
+Le stock minimum permet de détecter les alertes « stock bas », visibles dans les listes et utiles pour la gestion métier.
 
 ---
 
@@ -243,6 +245,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
+| 08/12/2026 | 2h30 | Vues Articles/Catégories créées, routes protégées par middlewares, étape 1 finalisée | Tests détaillés commandes/tableau de bord, layout commun, flash messages | Aucun |
 | … | … | … | … | … |
 
 ---
