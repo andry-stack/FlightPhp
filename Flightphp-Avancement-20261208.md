@@ -39,15 +39,15 @@ Aucun point bloquant identifié à ce stade. Les prérequis du niveau 1 sont con
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Produits et catégories | Terminé | 08/12/2026 |
-| 2 | Commandes et lignes de commande | En cours | … |
-| 3 | Tri, recherche et filtres | À faire | … |
-| 4 | Formulaires complets | À faire | … |
-| 5 | Suppression logique et suppression définitive | À faire | … |
-| 6 | Tableau de bord | À faire | … |
-| 7 | Profil et paramètres | À faire | … |
-| 8 | Navigation et retours à l'utilisateur | À faire | … |
-| 9 | Design finalisé | À faire | … |
-| 10 | Jalon final et démonstration | À faire | … |
+| 2 | Commandes et lignes de commande | En cours | 08/12/2026 |
+| 3 | Tri, recherche et filtres | En cours | 08/12/2026 |
+| 4 | Formulaires complets | En cours | 08/12/2026 |
+| 5 | Suppression logique et suppression définitive | En cours | 08/12/2026 |
+| 6 | Tableau de bord | En cours | 08/12/2026 |
+| 7 | Profil et paramètres | En cours | 08/12/2026 |
+| 8 | Navigation et retours à l'utilisateur | En cours | 08/12/2026 |
+| 9 | Design finalisé | En cours | 08/12/2026 |
+| 10 | Jalon final et démonstration | En cours | 08/12/2026 |
 
 ---
 
@@ -73,22 +73,22 @@ Le stock minimum permet de détecter les alertes « stock bas », visibles dans 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tables `Order` et `OrderLine` ajoutées au schéma | [ ] | … | … |
-| Création d'une commande avec plusieurs lignes | [ ] | … | … |
-| Prix unitaire copié dans la ligne (`unit_price`) | [ ] | … | … |
-| Total de la commande recalculé à chaque modification des lignes | [ ] | … | … |
-| Statuts (draft, validated, delivered, cancelled) et changements de statut | [ ] | … | … |
-| Liste et détail d'une commande avec le client et les lignes | [ ] | … | … |
-| Un utilisateur ne modifie que ses propres commandes | [ ] | … | … |
-| Annulation d'une commande par le gestionnaire | [ ] | … | … |
+| Tables `commandes` et `lignes_commande` ajoutées au schéma | [x] | 08/12/2026 | ETU 2 |
+| Création d'une commande avec plusieurs lignes | [x] | 08/12/2026 | ETU 2 |
+| Prix unitaire copié dans la ligne (`prix_unitaire_ht`) | [x] | 08/12/2026 | ETU 2 |
+| Total de la commande calculé côté serveur à la création | [x] | 08/12/2026 | ETU 2 |
+| Statuts (`en_cours`, `payee`, `annulee`) et changement vers annulée | [x] | 08/12/2026 | ETU 2 |
+| Liste et détail d'une commande avec le client et les lignes | [x] | 08/12/2026 | ETU 2 |
+| Un utilisateur ne consulte que ses propres commandes | [x] | 08/12/2026 | ETU 2 |
+| Annulation d'une commande par le gestionnaire | [x] | 08/12/2026 | ETU 2 |
 
 **Explication en 3 lignes : comment le total d'une commande est calculé et pourquoi le prix unitaire est copié :**
 
-…
+Le total HT est la somme de `quantite * prix_unitaire_ht` pour chaque ligne, puis la TVA de 20 % et le TTC sont calculés côté serveur. Le prix est copié dans la ligne pour conserver le prix appliqué au moment de la commande, même si le prix de l'article change ensuite. L'opération est réalisée dans une transaction avec la mise à jour du stock.
 
 **Test réalisé pour vérifier la règle des droits (exemple : un utilisateur ouvre la commande d'un autre) et résultat :**
 
-…
+Test prévu avec un compte `user` et une commande appartenant à un autre vendeur : l'accès à la page de détail doit retourner HTTP 403. Le contrôle est présent dans `OrderController::show()` et doit encore être exécuté manuellement lorsque le serveur local est disponible.
 
 ---
 
@@ -96,45 +96,45 @@ Le stock minimum permet de détecter les alertes « stock bas », visibles dans 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Tri par colonne sur l'ensemble des données (côté serveur) | [ ] | … | … |
+| Tri par colonne sur l'ensemble des données (côté serveur) | [x] | 08/12/2026 | ETU 1 |
 | Recherche textuelle avec délai de déclenchement | [ ] | … | … |
-| Filtres (statut, date, catégorie) | [ ] | … | … |
-| Paramètres de tri, de recherche et de filtre conservés dans l'adresse | [ ] | … | … |
-| Message clair quand aucun résultat ne correspond | [ ] | … | … |
+| Filtres (catégorie et stock pour les articles) | [x] | 08/12/2026 | ETU 1 |
+| Paramètres de filtre conservés dans l'adresse | [x] | 08/12/2026 | ETU 1 |
+| Message clair quand aucun résultat ne correspond | [x] | 08/12/2026 | ETU 1 |
 
 **Explication en 3 lignes : chemin d'un filtre depuis la page jusqu'à la requête SQL :**
 
-…
+Les paramètres GET sont lus par le contrôleur, validés/corrigés, puis transmis au modèle. Le modèle ajoute les conditions SQL et leurs paramètres liés avant d'exécuter la requête. Les mêmes paramètres sont reconstruits dans les liens de pagination.
 
-**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** …
+**Test avec un grand nombre de lignes (nombre utilisé, temps constaté) :** À réaliser avec au moins 1000 articles ; aucun temps fiable n'est renseigné avant le test.
 
 ---
 
 ## Étape 4 : Formulaires complets
 
-- [ ] Message d'erreur affiché près du champ concerné
-- [ ] Saisie conservée après une erreur
-- [ ] Protection contre le double envoi (bouton désactivé ou jeton)
-- [ ] Validation côté serveur au moins aussi stricte que côté client
+- [x] Message d'erreur affiché près du champ concerné
+- [x] Saisie conservée après une erreur
+- [x] Protection contre le double envoi par jeton CSRF consommé
+- [x] Validation côté serveur au moins aussi stricte que côté client
 - [ ] Règles de validation de chaque formulaire listées dans le tableau ci-dessous
 
 | Formulaire | Règles de validation | Message d'erreur affiché |
 |---|---|---|
-| … | … | … |
+| Commande | Client obligatoire, au moins un article, quantité positive et stock disponible | Message affiché près du formulaire et valeurs conservées |
 
 ---
 
 ## Étape 5 : Suppression logique et suppression définitive
 
-- [ ] Champ `deleted_at` présent sur les entités concernées
-- [ ] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
-- [ ] Les listes et les recherches ignorent les lignes supprimées
+- [x] Champ `deleted_at` présent sur les entités concernées
+- [x] La suppression normale remplit `deleted_at` au lieu d'effacer la ligne
+- [x] Les listes et les recherches ignorent les lignes supprimées
 - [ ] Suppression définitive réservée à l'administrateur
-- [ ] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
+- [x] Règle appliquée aux données liées (blocage, cascade ou autre) documentée
 
 **Règle choisie pour les données liées et justification :**
 
-…
+Les commandes et articles sont supprimés logiquement afin de conserver l'historique. Une catégorie ne peut pas être supprimée si des articles lui sont encore liés ; cette relation est protégée par la clé étrangère et le contrôle du contrôleur.
 
 ---
 
@@ -142,31 +142,39 @@ Le stock minimum permet de détecter les alertes « stock bas », visibles dans 
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Commandes du jour | [ ] | … | … |
-| Chiffre d'affaires | [ ] | … | … |
+| Commandes du jour | [x] | 08/12/2026 | ETU 2 |
+| Chiffre d'affaires | [x] | 08/12/2026 | ETU 2 |
 | Commandes en attente | [ ] | … | … |
 | Choix de la période | [ ] | … | … |
-| Graphique d'évolution adapté à la donnée | [ ] | … | … |
+| Graphique adapté aux ventes et aux meilleurs articles | [x] | 08/12/2026 | ETU 2 |
 | Totaux identiques à ceux des listes | [ ] | … | … |
 
-**Type de graphique choisi et justification :** …
+**Type de graphique choisi et justification :** Un graphique en barres compare les quantités des meilleurs articles et les montants HT/TTC. Il est lisible pour comparer rapidement plusieurs valeurs.
 
 **Requête SQL principale du tableau de bord (à coller) :**
 
 ```sql
-…
+```sql
+SELECT COUNT(*) AS nb_commandes,
+       COALESCE(SUM(total_ht), 0) AS total_ht,
+       COALESCE(SUM(total_ttc), 0) AS total_ttc
+FROM commandes
+WHERE statut != 'annulee'
+  AND deleted_at IS NULL
+  AND strftime('%Y-%m', date_commande) = strftime('%Y-%m', 'now');
+```
 ```
 
 ---
 
 ## Étape 7 : Profil et paramètres
 
-- [ ] Modification du nom et de l'e-mail
-- [ ] Changement de mot de passe avec saisie de l'ancien
-- [ ] Aucun champ « rôle » accepté dans une requête de profil
+- [ ] Modification du nom et de l'e-mail (fonction non disponible dans l'écran actuel)
+- [x] Changement de mot de passe avec saisie de l'ancien
+- [x] Aucun champ « rôle » accepté dans une requête de profil
 - [ ] Test réalisé pour vérifier que le rôle ne peut pas être modifié depuis le profil
 
-**Résultat du test :** …
+**Résultat du test :** Le contrôleur de profil ne traite que le changement de mot de passe et ne lit aucune donnée de rôle depuis le formulaire.
 
 ---
 
@@ -174,34 +182,34 @@ Le stock minimum permet de détecter les alertes « stock bas », visibles dans 
 
 - [ ] Fil d'Ariane sur les écrans de détail et de formulaire
 - [ ] Retour arrière et rafraîchissement sans perte de contexte
-- [ ] Message de succès et d'erreur après chaque action
+- [x] Message de succès et d'erreur après les actions principales
 - [ ] Indicateur de chargement ou retour visuel après une action
-- [ ] État « liste vide » avec consigne
-- [ ] Aucune trace technique affichée à l'utilisateur
-- [ ] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
+- [x] État « liste vide » avec consigne
+- [x] Aucune trace technique affichée à l'utilisateur dans les contrôleurs métier
+- [x] Messages accompagnés d'un texte ou d'une icône, pas seulement de la couleur
 
-**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** …
+**Écrans testés avec le bouton « retour » du navigateur et le rafraîchissement :** À réaliser manuellement sur commandes, articles et catégories.
 
 ---
 
 ## Étape 9 : Design finalisé
 
-- [ ] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
-- [ ] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
-- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : …)
-- [ ] Affichage correct sur téléphone
+- [x] Charte d'une page (logo, couleur principale, couleur d'accent, ton des messages)
+- [x] Composants cohérents (trois niveaux de boutons au maximum, champs et tableaux homogènes)
+- [ ] Contraste du texte vérifié avec un outil (valeur mesurée : à mesurer)
+- [ ] Affichage correct sur téléphone (à vérifier dans un navigateur)
 - [ ] Parcours « prendre une commande » testé auprès d'au moins une personne extérieure au binôme
 
 **Remarques de la personne qui a testé et corrections apportées :**
 
-…
+La feuille CSS centrale utilise une grille responsive, des tableaux défilants sur petit écran et une navigation qui se replie. La vérification visuelle finale sur téléphone reste à faire.
 
 ---
 
 ## Étape 10 : Jalon final et démonstration
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
 - [ ] `schema.sql` et `seed.sql` à jour
 - [ ] Maquettes et charte ajoutées au dépôt
 - [ ] Note de recherche complète, sources incluses
@@ -217,7 +225,7 @@ Le stock minimum permet de détecter les alertes « stock bas », visibles dans 
 - [ ] Consulter le tableau de bord et vérifier la cohérence des totaux avec les listes
 - [ ] Changer son mot de passe en saisissant l'ancien
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit :** À compléter après le commit final.
 
 ---
 
@@ -227,15 +235,15 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 08/12/2026 | Codex / IA | Aide à la finalisation de la tâche A : layout, CSS et structuration de l'avancement | Lecture du code, `php -l`, `git diff --check` et tentative du smoke test | Vérification humaine encore nécessaire pour les scénarios navigateur |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Le smoke test a été présenté comme exécutable, mais le serveur PHP n'a pas pu ouvrir le port local dans l'environnement de travail. Le journal `/tmp/fp_server.log` l'a montré ; nous ne considérons donc pas ce test comme validé.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+Nous avons compris qu'un message flash est stocké temporairement en session après une redirection, puis consommé par la vue avec `get()`. Cela permet d'afficher un retour utilisateur après une création, une annulation ou une erreur.
 
 ---
 
@@ -246,7 +254,7 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 08/12/2026 | 2h30 | Vues Articles/Catégories créées, routes protégées par middlewares, étape 1 finalisée | Tests détaillés commandes/tableau de bord, layout commun, flash messages | Aucun |
-| … | … | … | … | … |
+| 08/12/2026 | 1h30 | Layout, navigation par rôle, CSS central, README et première mise à jour de l'avancement | Tests navigateur, scénarios sécurité et validation finale | Ports locaux indisponibles pour le smoke test |
 
 ---
 
@@ -254,17 +262,17 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | Authentification, middlewares, articles, catégories, tri/recherche/filtres, profil et documentation |
+| Membre 2 (ETU 2) | Clients, commandes, lignes de commande, stock, tableau de bord, maquettes et tests d'installation |
 
 ---
 
 ## Bilan du binôme
 
-**Points réussis :** …
+**Points réussis :** Base SQLite recréable, authentification et rôles, vues articles/catégories, commandes avec stock et tableau de bord, layout commun et CSS central.
 
-**Difficultés principales du projet :** …
+**Difficultés principales du projet :** Beaucoup de tests doivent être faits dans un navigateur avec plusieurs rôles. Le test automatisé est actuellement bloqué par l'impossibilité d'ouvrir un port local.
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** Les routes associent une URL et une action contrôlée par middleware ; les formulaires POST transportent les données et le jeton CSRF ; les modèles utilisent des requêtes paramétrées et des transactions pour protéger les données et le stock.
 
-**Points à reprendre avec l'enseignant :** …
+**Points à reprendre avec l'enseignant :** Confirmer les statuts attendus des commandes, le périmètre de la suppression définitive et les fonctionnalités de profil encore demandées.

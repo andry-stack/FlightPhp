@@ -32,6 +32,8 @@
     </style>
 </head>
 <body>
+    <link rel="stylesheet" href="/assets/css/app.css">
+    <?php require __DIR__ . '/../partials/navigation.php'; ?>
     <div class="container">
         <h1>Commandes</h1>
 
@@ -121,5 +123,6 @@
             <?php endif; ?>
         <?php endif; ?>
     </div>
+<?php require __DIR__ . '/../partials/page-end.php'; ?>
 </body>
 </html>

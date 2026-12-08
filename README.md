@@ -99,6 +99,24 @@ Ouvrez http://localhost:8080 dans votre navigateur.
 - Contrôle d'accès par rôle
 - Contrôle de propriété (vendeurs ne voient que leurs commandes)
 
+### Interface
+- Layout commun avec navigation adaptée au rôle connecté
+- Messages flash de succès et d'erreur après les actions
+- Feuille de style centrale responsive dans `public/assets/css/app.css`
+
+### Vérifications
+La syntaxe PHP de l'application peut être vérifiée avec :
+```bash
+find app public -name '*.php' -print0 | xargs -0 -n1 php -l
+```
+
+Le scénario de fumée des commandes et du tableau de bord est disponible ici :
+```bash
+bash app/commands/smoke_test_orders_dashboard.sh
+```
+Il initialise la base, se connecte avec le compte gestionnaire, crée une commande,
+vérifie la variation du stock, annule la commande et contrôle le tableau de bord.
+
 ## Structure du projet
 
 ```
