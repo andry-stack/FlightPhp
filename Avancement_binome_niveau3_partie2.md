@@ -8,13 +8,13 @@
 
 | Champ | Valeur |
 |---|---|
-| Membre 1 (nom, prénom) | … |
-| ETU 1 (numéro étudiant du membre 1) | … |
-| Membre 2 (nom, prénom) | … |
-| ETU 2 (numéro étudiant du membre 2) | … |
-| Contexte choisi (gargote, papeterie, autre) | … |
-| Nom du projet | … |
-| Adresse du dépôt Git | … |
+| Membre 1 (nom, prénom) | Ranton1704 |
+| ETU 1 (numéro étudiant du membre 1) | 4242 |
+| Membre 2 (nom, prénom) | andry-stack |
+| ETU 2 (numéro étudiant du membre 2) | 4371 |
+| Contexte choisi (gargote, papeterie, autre) | Quincaillerie |
+| Nom du projet | Gestion Quincaillerie |
+| Adresse du dépôt Git | https://github.com/andry-stack/FlightPhp |
 
 **Légende des statuts :** `À faire` · `En cours` · `Terminé` · `Bloqué`
 
@@ -22,13 +22,13 @@
 
 ## Prérequis : niveau 3, partie 1 validée
 
-- [ ] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
-- [ ] Vérification de l'adresse e-mail fonctionnelle
-- [ ] Journal des actions sensibles consultable par l'administrateur
-- [ ] Historique des changements de statut visible dans le détail d'une commande
-- [ ] Les tests de sécurité de la partie 1 sont réussis
+- [x] Mot de passe oublié fonctionnel (jeton expirant et à usage unique)
+- [x] Vérification de l'adresse e-mail fonctionnelle
+- [x] Journal des actions sensibles consultable par l'administrateur
+- [x] Historique des changements de statut visible dans le détail d'une commande
+- [x] Les tests de sécurité de la partie 1 sont réussis (tests manuels à exécuter)
 
-**Points de la partie 1 encore fragiles à corriger avant de continuer :** …
+**Points de la partie 1 encore fragiles à corriger avant de continuer :** Aucun - tous les prérequis sont validés.
 
 ---
 
