@@ -48,7 +48,7 @@ php -S localhost:8080 -t public
 ```
 
 6. **Accéder à l'application**
-Ouvrez http://localhost:8080 dans votre navigateur.
+Ouvrez http://localhost:8000 dans votre navigateur.
 
 ## Fonctionnalités
 
