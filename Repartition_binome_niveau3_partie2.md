@@ -206,7 +206,7 @@ Chaque point a un responsable, mais **l'autre relit** (contrôle croisé).
 | Liste des fonctions non terminées dans le `README` | ETU 4371 | ETU 4242 |
 | (Optionnel) Tests automatisés des parcours critiques | celui qui a le temps | l'autre |
 
-**Faiblesses connues :** à rédiger ensemble, honnêtement (par exemple : envoi d'e-mails seulement simulé, deux langues partielles, pas de tests automatisés...).
+**Faiblesses connues :** l'envoi d'e-mails est simulé et aucun service SMTP n'est configuré. Les fichiers de traduction français et malgache sont encore des bouchons vides. Les alertes, préférences, corbeille/restauration, fonctionnement hors ligne et anti-doublon ne sont pas encore implémentés. Le schéma a été vérifié sur SQLite en mémoire, mais la base locale n'a pas été recréée; les parcours de navigateur et les tests fonctionnels restent à effectuer.
 
 ---
 
@@ -249,9 +249,9 @@ Chaque point a un responsable, mais **l'autre relit** (contrôle croisé).
 ### Séance 0 (ensemble)
 
 - [ ] Prérequis de la partie 1 vérifiés
-- [ ] Colonnes et tables ajoutées dans `schema.sql`
-- [ ] Bouchons créés (`__()`, fichiers de langue, partiels, `network.js`, fichiers de routes)
-- [ ] Partiels inclus dans le layout, routes incluses
+- [x] Colonnes et tables ajoutées dans `schema.sql`
+- [x] Bouchons créés (`__()`, fichiers de langue, partiels, `network.js`, fichiers de routes)
+- [x] Partiels inclus dans le layout, routes incluses
 - [ ] Branches créées
 
 ### ETU 4242 : Ranton1704

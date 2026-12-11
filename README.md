@@ -44,7 +44,7 @@ composer start
 
 Ou manuellement :
 ```bash
-php -S localhost:8080 -t public
+php -S localhost:8000 -t public
 ```
 
 6. **Accéder à l'application**
@@ -118,6 +118,31 @@ Ouvrez http://localhost:8000 dans votre navigateur.
 - Rôles : user, manager, admin
 - Contrôle d'accès par rôle
 - Contrôle de propriété (vendeurs ne voient que leurs commandes)
+
+### Accès aux routes
+
+| Route(s) | Accès requis |
+|---|---|
+| `/register`, `/login`, `/logout`, `/forgot-password`, `/reset-password/{token}`, `/mot-de-passe-oublie`, `/reinitialiser/{token}`, `/verification-email`, `/verifier-email/{token}`, `/renvoyer-verification` | Public |
+| `/customers`, `/customers/{id}`, `/customers/create`, `/customers/{id}/edit` | Connecté : `user`, `manager` |
+| `POST /customers/{id}/delete` | Connecté : `manager` |
+| `/orders`, `/orders/create` (GET), `/orders/{id}` | Connecté : `user`, `manager`, `admin` |
+| `POST /orders/create` | Connecté et adresse vérifiée : `user`, `manager`, `admin` |
+| `POST /orders/{id}/cancel`, `POST /orders/{id}/delete` | Connecté : `manager`, `admin` |
+| `/dashboard` | Connecté : `manager`, `admin` |
+| `GET /profile` | Connecté : `user`, `manager`, `admin` |
+| `POST /profile/update`, `POST /profile/change-password` | Connecté et adresse vérifiée : `user`, `manager`, `admin` |
+| `/articles`, `/articles/{id}`, `/categories`, `/categories/{id}` | Connecté : `user`, `manager`, `admin` |
+| Création, modification et suppression des articles et catégories | Connecté : `manager`, `admin` |
+| `/admin/trash` et `POST /admin/trash/purge` | Connecté : `admin` |
+| `/admin/journal` | Connecté : `admin` |
+| `/api/users`, `/api/users/{id}` et `POST /api/users/{id}` | Connecté : `admin` |
+
+Les routes `/preferences` et `/corbeille` ne sont pas encore déclarées; leurs fichiers de raccordement existent mais n'accordent aucun accès tant que les fonctions correspondantes ne sont pas implémentées.
+
+### État connu — niveau 3, partie 2
+
+Le socle commun est en place : schéma des préférences et clés d'idempotence, seuil de stock, helper de traduction et fichiers de routes/partiels. Les fonctions de la répartition restent à réaliser : alertes de commandes en retard et de stock bas avec filtres, préférences persistantes et traductions, corbeille/restauration, gestion hors ligne et anti-doublon côté commandes. Le contrôle qualité final et les essais sur appareils restent à effectuer.
 
 ### Interface
 - Layout commun avec navigation adaptée au rôle connecté
