@@ -2,6 +2,8 @@
 
 namespace app\services;
 
+use app\models\AuditLog as AuditLogModel;
+
 /**
  * Service de journalisation des actions sensibles (audit log)
  * Auteur : andry-stack (ETU 4371)
@@ -20,6 +22,14 @@ class AuditLogger
      */
     public static function log(string $action, ?int $userId, ?string $entity = null, ?int $entityId = null, array $details = []): void
     {
-        // TODO: Implémenter l'insertion dans la table audit_log avec l'adresse IP
+        $auditLogModel = new AuditLogModel();
+        
+        $auditLogModel->create([
+            'user_id' => $userId,
+            'action' => $action,
+            'entity' => $entity,
+            'entity_id' => $entityId,
+            'details' => $details
+        ]);
     }
 }

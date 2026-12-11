@@ -193,6 +193,10 @@ class CustomerController
             if (!$this->customerModel->delete($customerId)) {
                 Flight::halt(500, 'La suppression du client a échoué');
             }
+            // Journaliser la suppression logique
+            \app\services\AuditLogger::log('soft_delete', $_SESSION['user_id'] ?? null, 'customers', $customerId, [
+                'customer_name' => $customer['nom'] . ' ' . $customer['prenom']
+            ]);
         } catch (\PDOException $e) {
             error_log($e->getMessage());
             FlashHelper::error('La suppression du client a échoué.');

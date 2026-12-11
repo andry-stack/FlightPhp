@@ -130,6 +130,11 @@ class AuthController
         $user = $this->userModel->login($email, $password);
 
         if (!$user) {
+            // Journaliser la connexion échouée
+            \app\services\AuditLogger::log('login_failed', null, 'users', null, [
+                'email' => $email
+            ]);
+            
             $errors['general'] = 'Email ou mot de passe incorrect';
             FlashHelper::withForm($errors, ['email' => trim((string) ($data['email'] ?? ''))]);
             Flight::redirect('/login');
