@@ -42,6 +42,14 @@ $flashError = \app\utils\FlashHelper::get('error');
 
         <section class="card profile-card" id="profile-information" aria-labelledby="profile-information-title">
             <h2 id="profile-information-title">Informations personnelles</h2>
+            <?php if (!empty($user['email_verified_at'])): ?>
+                <p>Adresse e-mail vérifiée.</p>
+            <?php else: ?>
+                <p>Adresse e-mail non vérifiée. <a href="/verification-email">Renvoyer le lien de vérification</a>.</p>
+            <?php endif; ?>
+            <?php if (!empty($user['pending_email'])): ?>
+                <p>Nouvelle adresse en attente de confirmation : <?= $escape($user['pending_email']) ?></p>
+            <?php endif; ?>
             <form class="profile-form" method="POST" action="/profile/update" data-loading-form>
                 <?= \app\utils\CsrfHelper::field() ?>
                 <div>
@@ -58,6 +66,7 @@ $flashError = \app\utils\FlashHelper::get('error');
                     <input type="email" id="email" name="email" maxlength="255" required
                            value="<?= $escape($old['email'] ?? $user['email']) ?>"
                            aria-describedby="<?= isset($errors['email']) ? 'email-error' : '' ?>">
+                    <small>Un lien de confirmation sera envoyé à toute nouvelle adresse.</small>
                     <?php if (isset($errors['email'])): ?>
                         <div class="profile-error" id="email-error" role="alert"><?= $escape($errors['email']) ?></div>
                     <?php endif; ?>

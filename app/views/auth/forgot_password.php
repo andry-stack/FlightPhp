@@ -40,7 +40,7 @@
             <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
         <?php endif; ?>
         
-        <form method="POST" action="/forgot-password" id="forgotForm">
+        <form method="POST" action="/mot-de-passe-oublie" id="forgotForm">
             <?= \app\utils\CsrfHelper::field() ?>
             <div class="form-group">
                 <label for="email">Email *</label>

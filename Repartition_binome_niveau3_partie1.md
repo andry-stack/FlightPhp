@@ -221,27 +221,27 @@ Les seuls points de contact sont `Mailer`, `AuditLogger` et `RateLimiter`. Ils d
 
 ### Séance 0 (ensemble)
 
-- [ ] `schema.sql` complet commité
-- [ ] Bouchons `Mailer`, `AuditLogger`, `RateLimiter` commités
-- [ ] `routes_account.php` et `routes_admin.php` créés et inclus
-- [ ] Branches créées
+- [x] `schema.sql` complet commité
+- [x] Bouchons `Mailer`, `AuditLogger`, `RateLimiter` commités
+- [x] `routes_account.php` et `routes_admin.php` créés et inclus
+- [x] Branches créées
 
 ### ETU 4242 : Ranton1704
 
-- [ ] Mailer simulé
-- [ ] Page de demande de réinitialisation
-- [ ] Jeton haché avec expiration
-- [ ] Lien envoyé
-- [ ] Page du nouveau mot de passe
-- [ ] Jeton à usage unique
-- [ ] Message identique (compte existant ou non)
+- [x] Mailer simulé
+- [x] Page de demande de réinitialisation
+- [x] Jeton haché avec expiration
+- [x] Lien envoyé
+- [x] Page du nouveau mot de passe
+- [x] Jeton à usage unique
+- [x] Message identique (compte existant ou non)
 - [ ] Limite des demandes branchée
-- [ ] Lien de vérification à l'inscription
-- [ ] Renvoi du lien
-- [ ] Middleware « adresse vérifiée »
-- [ ] Changement d'adresse via `pending_email`
+- [x] Lien de vérification à l'inscription
+- [ ] Renvoi du lien (en attente de l'implémentation du `RateLimiter`)
+- [x] Middleware « adresse vérifiée »
+- [x] Changement d'adresse via `pending_email`
 - [ ] 4 tests de sécurité
-- [ ] Sections `README` et `seed.sql`
+- [x] Sections `README` et `seed.sql`
 
 ### ETU 4371 : andry-stack
 

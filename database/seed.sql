@@ -5,10 +5,10 @@
 PRAGMA foreign_keys = ON;
 
 -- Utilisateurs
-INSERT INTO users (email, password_hash, role, nom, prenom, actif) VALUES
-('admin@quincaillerie.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin', 'Dupont', 'Jean', 1),
-('vendeur@quincaillerie.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'user', 'Martin', 'Sophie', 1),
-('manager@quincaillerie.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'manager', 'Bernard', 'Pierre', 1);
+INSERT INTO users (email, password_hash, role, nom, prenom, actif, email_verified_at) VALUES
+('admin@quincaillerie.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin', 'Dupont', 'Jean', 1, CURRENT_TIMESTAMP),
+('vendeur@quincaillerie.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'user', 'Martin', 'Sophie', 1, NULL),
+('manager@quincaillerie.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'manager', 'Bernard', 'Pierre', 1, CURRENT_TIMESTAMP);
 -- Mot de passe par défaut : password
 
 -- Catégories

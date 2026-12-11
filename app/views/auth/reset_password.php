@@ -34,7 +34,7 @@
             <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
         <?php endif; ?>
         
-        <form method="POST" action="/reset-password/<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>" id="resetForm">
+        <form method="POST" action="/reinitialiser/<?= htmlspecialchars($token, ENT_QUOTES, 'UTF-8') ?>" id="resetForm">
             <?= \app\utils\CsrfHelper::field() ?>
             <div class="form-group">
                 <label for="password">Nouveau mot de passe * (min. 8 caractères)</label>

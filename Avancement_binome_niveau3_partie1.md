@@ -36,8 +36,8 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Mot de passe oublié | À faire | … |
-| 2 | Vérification de l'adresse e-mail | À faire | … |
+| 1 | Mot de passe oublié | En cours | — |
+| 2 | Vérification de l'adresse e-mail | En cours | — |
 | 3 | Journal des actions sensibles | En cours | … |
 | 4 | Historique des changements de statut des commandes | À faire | … |
 | 5 | Tests de sécurité de la partie 1 | À faire | … |
@@ -49,23 +49,25 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Page de demande de réinitialisation | [ ] | … | … |
-| Jeton aléatoire stocké avec une date d'expiration | [ ] | … | … |
-| Lien de réinitialisation envoyé (envoi réel ou simulé) | [ ] | … | … |
-| Page de saisie du nouveau mot de passe | [ ] | … | … |
-| Jeton à usage unique, invalidé après emploi | [ ] | … | … |
-| Message identique que le compte existe ou non | [ ] | … | … |
+| Page de demande de réinitialisation | [x] | 11/12/2026 | ETU 4242 |
+| Jeton aléatoire stocké avec une date d'expiration | [x] | 11/12/2026 | ETU 4242 |
+| Lien de réinitialisation envoyé (envoi réel ou simulé) | [x] | 11/12/2026 | ETU 4242 |
+| Page de saisie du nouveau mot de passe | [x] | 11/12/2026 | ETU 4242 |
+| Jeton à usage unique, invalidé après emploi | [x] | 11/12/2026 | ETU 4242 |
+| Message identique que le compte existe ou non | [x] | 11/12/2026 | ETU 4242 |
 | Limite du nombre de demandes par adresse ou par période | [ ] | … | … |
 
 **Choix à justifier :**
 
-- Durée de validité du jeton et raison de ce choix : …
-- Jeton stocké en clair ou haché, avec la raison : …
-- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : …
+- Durée de validité du jeton et raison de ce choix : 30 minutes, pour donner le temps d'utiliser le lien tout en limitant la fenêtre d'exposition.
+- Jeton stocké en clair ou haché, avec la raison : Haché avec SHA-256; une fuite de la base ne révèle pas directement le jeton utilisable.
+- Envoi réel d'e-mail ou envoi simulé (fichier de log, outil de test) : Envoi simulé dans `storage/logs/mail.log`; aucun service d'e-mail réel n'est configuré.
 
 **Explication en 3 lignes : pourquoi le jeton doit expirer et ne servir qu'une fois :**
 
-…
+Le jeton expire pour réduire le risque si le lien est intercepté ou divulgué.
+Il est stocké sous forme hachée afin qu'une fuite de la base ne fournisse pas un lien réutilisable.
+Après une réinitialisation, il est marqué comme utilisé dans la même transaction que le changement de mot de passe.
 
 ---
 
@@ -73,16 +75,16 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Champ de suivi de la vérification (par exemple `email_verified_at`) | [ ] | … | … |
-| Lien de vérification envoyé à l'inscription | [ ] | … | … |
-| Renvoi possible du lien | [ ] | … | … |
-| Accès limité tant que l'adresse n'est pas vérifiée | [ ] | … | … |
-| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [ ] | … | … |
-| Ancienne adresse conservée jusqu'à la confirmation | [ ] | … | … |
+| Champ de suivi de la vérification (par exemple `email_verified_at`) | [x] | 11/12/2026 | ETU 4242 (champ existant utilisé) |
+| Lien de vérification envoyé à l'inscription | [x] | 11/12/2026 | ETU 4242 |
+| Renvoi possible du lien | [ ] | À compléter après RateLimiter | ETU 4242 (dépendance ETU 4371) |
+| Accès limité tant que l'adresse n'est pas vérifiée | [x] | 11/12/2026 | ETU 4242 |
+| Changement d'adresse : nouvelle adresse vérifiée avant remplacement | [x] | 11/12/2026 | ETU 4242 |
+| Ancienne adresse conservée jusqu'à la confirmation | [x] | 11/12/2026 | ETU 4242 |
 
 **Règle retenue pour l'accès avant vérification (fonctions bloquées ou non) et justification :**
 
-…
+La connexion et la consultation restent autorisées. La création d'une commande et les modifications du profil (y compris le changement de mot de passe) sont bloqués par le middleware jusqu'à la vérification, pour limiter les actions engageant le compte sans empêcher l'utilisateur de consulter l'application.
 
 ---
 
@@ -136,25 +138,25 @@
 
 | Test | Résultat attendu | Résultat constaté |
 |---|---|---|
-| Jeton de réinitialisation expiré | Refusé avec un message clair | … |
-| Jeton de réinitialisation déjà utilisé | Refusé | … |
-| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | … |
-| Plusieurs demandes rapprochées | Limite appliquée | … |
+| Jeton de réinitialisation expiré | Refusé avec un message clair | Non exécuté (tests runtime/base non lancés) |
+| Jeton de réinitialisation déjà utilisé | Refusé | Non exécuté (tests runtime/base non lancés) |
+| Demande de réinitialisation pour une adresse inconnue | Même message que pour une adresse connue | Non exécuté (tests runtime/base non lancés) |
+| Plusieurs demandes rapprochées | Limite appliquée | Non exécuté; RateLimiter encore en stub |
 | Accès au journal avec un compte non administrateur | Refus (403) | … |
 | Changement de statut non autorisé par un utilisateur | Refus | … |
 
-**Autres tests réalisés :** …
+**Autres tests réalisés :** `php -l` sur les fichiers PHP concernés (syntaxe uniquement); aucun test fonctionnel exécuté.
 
 ---
 
 ## Étape 6 : Jalon de la partie 1
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
-- [ ] `schema.sql` et `seed.sql` à jour
+- [x] `README` à jour (installation, lancement, comptes de démonstration, méthode d'envoi des e-mails)
+- [x] `schema.sql` et `seed.sql` à jour
 - [ ] Les trois fonctions (mot de passe oublié, vérification de l'e-mail, journal) présentables en démonstration
 
-**Adresse du dernier commit : …**
+**Adresse du dernier commit : 3150c72347c28a57afb0aba3d808c9c1f0ee89d7**
 
 ---
 
@@ -164,11 +166,11 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 1-2 | Copilot SDK dans VS Code | Implémenter les tâches de sécurité du compte attribuées à l'ETU 4242 | `php -l` sans erreur; pas de test runtime/base | Ajout des flux de réinitialisation et vérification, du Mailer simulé, du middleware, des vues, des routes et de la documentation |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+Une commande PowerShell d'édition a temporairement changé l'encodage du `README`; le problème a été repéré avec `git diff`, puis le fichier a été rétabli en UTF-8 et le diff revérifié.
 
 ---
 
@@ -178,7 +180,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11/12/2026 | Non relevée | Implémentation ETU 4242; vérifications de syntaxe PHP et mise à jour de la fiche | Implémenter RateLimiter, réaliser les tests fonctionnels, tester en démonstration | RateLimiter et AuditLogger d'ETU 4371 sont encore des bouchons; tests runtime/base non lancés |
 
 ---
 
@@ -186,7 +188,7 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | … |
+| Membre 1 (ETU 1) | Mailer simulé, mot de passe oublié, vérification d'adresse, middleware de vérification, changement d'adresse différé, documentation et données de démonstration (ETU 4242) |
 | Membre 2 (ETU 2) | … |
 
 ---

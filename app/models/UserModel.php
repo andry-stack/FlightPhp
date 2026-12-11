@@ -22,7 +22,8 @@ class UserModel extends Model
             'role' => 'user',
             'nom' => trim((string) $data['nom']),
             'prenom' => trim((string) $data['prenom']),
-            'actif' => 1
+            'actif' => 1,
+            'email_verified_at' => null
         ]);
     }
 
@@ -55,13 +56,22 @@ class UserModel extends Model
         return $this->fetchOne($sql, [$email]);
     }
 
+    public function findForEmailVerification(string $email): ?array
+    {
+        return $this->fetchOne(
+            "SELECT * FROM {$this->table}
+             WHERE (email = ? OR pending_email = ?) AND deleted_at IS NULL",
+            [$email, $email]
+        );
+    }
+
     /**
      * Vérifie si l'email existe déjà
      */
     public function emailExists(string $email, ?int $excludeId = null): bool
     {
-        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE email = ?";
-        $params = [$email];
+        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE (email = ? OR pending_email = ?)";
+        $params = [$email, $email];
         
         if ($this->softDelete) {
             $sql .= " AND deleted_at IS NULL";
@@ -100,11 +110,14 @@ class UserModel extends Model
         return $errors;
     }
 
-    public function updateProfile(int $id, string $nom, string $email): bool
+    public function updateProfile(int $id, string $nom, ?string $pendingEmail = null): bool
     {
         $statement = $this->db->runQuery(
-            "UPDATE {$this->table} SET nom = ?, email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND deleted_at IS NULL",
-            [trim($nom), trim($email), $id]
+            "UPDATE {$this->table}
+             SET nom = ?, pending_email = CASE WHEN ? IS NULL THEN pending_email ELSE ? END,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = ? AND deleted_at IS NULL",
+            [trim($nom), $pendingEmail, $pendingEmail, $id]
         );
 
         return $statement->rowCount() > 0;
@@ -151,59 +164,4 @@ class UserModel extends Model
         return $statement->rowCount() > 0;
     }
 
-    /**
-     * Génère un token de réinitialisation de mot de passe
-     */
-    public function generateResetToken(string $email): ?string
-    {
-        $user = $this->findByEmail($email);
-        
-        if (!$user) {
-            return null;
-        }
-        
-        $token = bin2hex(random_bytes(32));
-        $expiresAt = date('Y-m-d H:i:s', time() + 3600); // 1 heure
-        
-        $sql = "UPDATE {$this->table} SET reset_token = ?, reset_token_expires = ? WHERE id = ?";
-        $this->db->runQuery($sql, [$token, $expiresAt, $user['id']]);
-        
-        return $token;
-    }
-
-    /**
-     * Réinitialise le mot de passe avec un token
-     */
-    public function resetPassword(string $token, string $newPassword): bool
-    {
-        $sql = "SELECT id FROM {$this->table} 
-                WHERE reset_token = ? AND reset_token_expires > datetime('now') AND deleted_at IS NULL";
-        
-        $user = $this->fetchOne($sql, [$token]);
-        
-        if (!$user) {
-            return false;
-        }
-        
-        $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
-        
-        $sql = "UPDATE {$this->table} 
-                SET password_hash = ?, reset_token = NULL, reset_token_expires = NULL 
-                WHERE id = ?";
-        
-        $statement = $this->db->runQuery($sql, [$passwordHash, $user['id']]);
-
-        return $statement->rowCount() > 0;
-    }
-
-    /**
-     * Vérifie si un token de réinitialisation est valide
-     */
-    public function validateResetToken(string $token): bool
-    {
-        $sql = "SELECT COUNT(*) FROM {$this->table} 
-                WHERE reset_token = ? AND reset_token_expires > datetime('now') AND deleted_at IS NULL";
-        
-        return $this->db->fetchField($sql, [$token]) > 0;
-    }
 }

@@ -10,3 +10,4 @@ app/config/config.php
 *.swp
 *.swo
 storage/
+storage/logs/mail.log
