@@ -134,5 +134,12 @@ $router->group('', function(Router $router) use ($app) {
 		$router->get('/users/@id:[0-9]+', [ ApiExampleController::class, 'getUser' ]);
 		$router->post('/users/@id:[0-9]+', [ ApiExampleController::class, 'updateUser' ]);
 	}, [ AuthMiddleware::class, new RoleMiddleware($app, ['admin']) ]);
-	
+
 }, [ SecurityHeadersMiddleware::class ]);
+
+// Inclusion des routes séparées pour le niveau 3
+// Routes pour la sécurité du compte (géré par Ranton1704)
+require_once __DIR__ . '/routes_account.php';
+
+// Routes pour l'administration et la traçabilité (géré par andry-stack)
+require_once __DIR__ . '/routes_admin.php';
