@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\UserModel;
 use app\models\EmailVerificationModel;
+use app\models\UserPreference;
 use app\services\Mailer;
 use app\utils\FlashHelper;
 use app\utils\PublicUrl;
@@ -149,11 +150,13 @@ class AuthController
                 'email' => $email
             ]);
             
-            $errors['general'] = 'Email ou mot de passe incorrect';
+            $errors['general'] = __('common.login_error');
             FlashHelper::withForm($errors, ['email' => trim((string) ($data['email'] ?? ''))]);
             Flight::redirect('/login');
             return;
         }
+
+        $preferences = (new UserPreference())->getOrCreate((int) $user['id']);
 
         // Créer la session
         session_regenerate_id(true);
@@ -164,6 +167,8 @@ class AuthController
         $_SESSION['user_name'] = trim($user['prenom'] . ' ' . $user['nom']);
         $_SESSION['user_role'] = $user['role'];
         $_SESSION['user_email_verified_at'] = $user['email_verified_at'] ?? null;
+        $_SESSION['locale'] = $preferences['locale'];
+        $_SESSION['notifications_enabled'] = $preferences['notifications_enabled'];
 
         if (empty($user['email_verified_at'])) {
             FlashHelper::set('verification_email', $user['email']);

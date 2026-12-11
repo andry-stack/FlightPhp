@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars($_SESSION['locale'] ?? 'fr', ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -39,64 +39,74 @@
     }, $best_sellers);
     ?>
     <div class="container">
-        <h1>Tableau de bord</h1>
+        <h1><?= __('common.dashboard') ?></h1>
+
+        <?php if ($notifications_enabled): ?>
+            <?php require __DIR__ . '/alerts.php'; ?>
+        <?php endif; ?>
 
         <form method="GET" action="/dashboard" class="dashboard-period">
-            <label for="period">Période des ventes</label>
+            <label for="period"><?= __('common.sales_period') ?></label>
             <select id="period" name="period">
-                <?php foreach (['day' => 'Aujourd’hui', 'week' => '7 derniers jours', 'month' => 'Ce mois', 'year' => 'Cette année', 'all' => 'Toutes les dates'] as $value => $label): ?>
+                <?php foreach ([
+                    'day' => __('common.period_day'),
+                    'week' => __('common.period_week'),
+                    'month' => __('common.period_month'),
+                    'year' => __('common.period_year'),
+                    'all' => __('common.period_all')
+                ] as $value => $label): ?>
                     <option value="<?= $value ?>" <?= $selected_period === $value ? 'selected' : '' ?>><?= $label ?></option>
                 <?php endforeach; ?>
             </select>
-            <button type="submit" class="btn">Afficher</button>
+            <button type="submit" class="btn"><?= __('common.show') ?></button>
         </form>
         
         <div class="stats-grid">
             <div class="stat-card">
-                <h3>Ventes du jour</h3>
+                <h3><?= __('common.sales_today') ?></h3>
                 <a class="value" href="/orders?period=day&amp;status=active"><?= number_format((float) $sales_day['total_ttc'], 2, ',', ' ') ?> €</a>
-                <div class="sub"><?= (int) $sales_day['nb_commandes'] ?> commande(s)</div>
+                <div class="sub"><?= sprintf(__('common.orders_count'), (int) $sales_day['nb_commandes']) ?></div>
             </div>
             <div class="stat-card">
-                <h3>Ventes — <?= htmlspecialchars($selected_period_label) ?></h3>
+                <h3><?= sprintf(__('common.sales_selected'), htmlspecialchars($selected_period_label)) ?></h3>
                 <a class="value" href="/orders?period=<?= urlencode($selected_period) ?>&amp;status=active"><?= number_format((float) $sales_selected['total_ttc'], 2, ',', ' ') ?> €</a>
-                <div class="sub"><?= (int) $sales_selected['nb_commandes'] ?> commande(s) non annulée(s)</div>
+                <div class="sub"><?= sprintf(__('common.orders_not_cancelled'), (int) $sales_selected['nb_commandes']) ?></div>
             </div>
             <div class="stat-card">
-                <h3>Commandes en attente</h3>
+                <h3><?= __('common.pending_orders') ?></h3>
                 <a class="value" href="/orders?period=all&amp;status=en_cours"><?= (int) $pending_orders ?></a>
-                <div class="sub">À traiter</div>
+                <div class="sub"><?= __('common.to_process') ?></div>
             </div>
             <div class="stat-card">
-                <h3>Articles en stock bas</h3>
+                <h3><?= __('common.low_stock') ?></h3>
                 <div class="value <?= count($low_stock) > 0 ? 'stock-low' : '' ?>"><?= count($low_stock) ?></div>
-                <div class="sub">À réapprovisionner</div>
+                <div class="sub"><?= __('common.to_replenish') ?></div>
             </div>
         </div>
         
         <div class="charts-grid">
             <div class="chart-card">
-                <h2>Top 10 articles les plus vendus</h2>
+                <h2><?= __('common.best_sellers') ?></h2>
                 <canvas id="bestSellersChart"></canvas>
             </div>
             <div class="chart-card">
-                <h2>Ventes — <?= htmlspecialchars($selected_period_label) ?> (HT vs TTC)</h2>
+                <h2><?= sprintf(__('common.sales_tax_comparison'), htmlspecialchars($selected_period_label)) ?></h2>
                 <canvas id="salesChart"></canvas>
             </div>
         </div>
         
         <div class="list-card">
-            <h2>Stock bas</h2>
+            <h2><?= __('common.stock_low_title') ?></h2>
             <?php if (empty($low_stock)): ?>
-                <div class="empty">Aucun article en stock bas</div>
+                <div class="empty"><?= __('common.no_low_stock') ?></div>
             <?php else: ?>
                 <table>
                     <thead>
                         <tr>
-                            <th>Référence</th>
-                            <th>Article</th>
-                            <th>Stock actuel</th>
-                            <th>Stock min</th>
+                            <th><?= __('common.reference') ?></th>
+                            <th><?= __('common.article') ?></th>
+                            <th><?= __('common.current_stock') ?></th>
+                            <th><?= __('common.stock_threshold') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -105,7 +115,7 @@
                                 <td><?= htmlspecialchars($article['reference']) ?></td>
                                 <td><?= htmlspecialchars($article['nom']) ?></td>
                                 <td class="stock-low"><?= $article['stock'] ?></td>
-                                <td><?= $article['stock_min'] ?></td>
+                                <td><?= (int) ($article['stock_threshold'] ?? $article['stock_min'] ?? 5) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -114,17 +124,17 @@
         </div>
         
         <div class="list-card">
-            <h2>Commandes récentes</h2>
+            <h2><?= __('common.recent_orders') ?></h2>
             <?php if (empty($recent_orders)): ?>
-                <div class="empty">Aucune commande récente</div>
+                <div class="empty"><?= __('common.no_recent_orders') ?></div>
             <?php else: ?>
                 <table>
                     <thead>
                         <tr>
-                            <th>Date</th>
-                            <th>Client</th>
-                            <th>Total TTC</th>
-                            <th>Statut</th>
+                            <th><?= __('common.date') ?></th>
+                            <th><?= __('common.customer') ?></th>
+                            <th><?= __('common.total_ttc') ?></th>
+                            <th><?= __('common.status') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -150,7 +160,7 @@
             data: {
                 labels: <?= json_encode($sellerLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
                 datasets: [{
-                    label: 'Quantité vendue',
+                    label: <?= json_encode(__('common.quantity_sold'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
                     data: <?= json_encode($sellerQuantities) ?>,
                     backgroundColor: 'rgba(76, 175, 80, 0.8)',
                     borderColor: 'rgba(76, 175, 80, 1)',
@@ -172,7 +182,7 @@
             data: {
                 labels: ['HT', 'TTC'],
                 datasets: [{
-                    label: 'Ventes de la période choisie',
+                    label: <?= json_encode(__('common.period_sales_chart'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
                     data: <?= json_encode([(float) $sales_selected['total_ht'], (float) $sales_selected['total_ttc']]) ?>,
                     backgroundColor: [
                         'rgba(33, 150, 243, 0.8)',

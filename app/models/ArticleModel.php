@@ -19,7 +19,7 @@ class ArticleModel extends Model
         $offset = ($page - 1) * $perPage;
         
         $sql = "SELECT a.*, c.nom as categorie_nom, 
-                       (a.stock < a.stock_min) as stock_bas
+                       (a.stock <= a.stock_threshold) as stock_bas
                 FROM {$this->table} a
                 LEFT JOIN categories c ON a.categorie_id = c.id
                 WHERE a.deleted_at IS NULL";
@@ -33,7 +33,7 @@ class ArticleModel extends Model
         
         // Filtre stock
         if ($filterStock === 'low') {
-            $sql .= " AND a.stock < a.stock_min";
+            $sql .= " AND a.stock <= a.stock_threshold";
         } elseif ($filterStock === 'out') {
             $sql .= " AND a.stock = 0";
         }
@@ -75,7 +75,7 @@ class ArticleModel extends Model
         }
         
         if ($filterStock === 'low') {
-            $countSql .= " AND stock < stock_min";
+            $countSql .= " AND stock <= stock_threshold";
         } elseif ($filterStock === 'out') {
             $countSql .= " AND stock = 0";
         }
@@ -101,15 +101,20 @@ class ArticleModel extends Model
     /**
      * Récupère les articles avec stock bas
      */
-    public function getLowStock(): array
+    public function findLowStock(): array
     {
         $sql = "SELECT a.*, c.nom as categorie_nom
                 FROM {$this->table} a
                 LEFT JOIN categories c ON a.categorie_id = c.id
-                WHERE a.deleted_at IS NULL AND a.stock < a.stock_min
-                ORDER BY a.stock ASC";
+                WHERE a.deleted_at IS NULL AND a.stock <= a.stock_threshold
+                ORDER BY (a.stock - a.stock_threshold) ASC";
         
         return $this->db->fetchAll($sql);
+    }
+
+    public function getLowStock(): array
+    {
+        return $this->findLowStock();
     }
 
     /**
@@ -202,8 +207,9 @@ class ArticleModel extends Model
             $errors['stock'] = 'Le stock doit être positif';
         }
 
-        if (!isset($data['stock_min']) || filter_var($data['stock_min'], FILTER_VALIDATE_INT) === false || (int) $data['stock_min'] < 0) {
-            $errors['stock_min'] = 'Le stock minimum doit être positif';
+        $stockThreshold = $data['stock_threshold'] ?? $data['stock_min'] ?? null;
+        if ($stockThreshold === null || filter_var($stockThreshold, FILTER_VALIDATE_INT) === false || (int) $stockThreshold < 0) {
+            $errors['stock_threshold'] = 'Le seuil de stock doit être un entier positif ou nul';
         }
 
         return $errors;

@@ -36,9 +36,9 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | Terminé | 11/12/2026 |
-| 2 | Alertes du tableau de bord | À faire | … |
-| 3 | Préférences de l'utilisateur | À faire | … |
+| 1 | Corbeille et restauration | À faire | … |
+| 2 | Alertes du tableau de bord | Terminé (ETU 4242, tests isolés) | 2026-12-11 |
+| 3 | Préférences de l'utilisateur | En cours (test autre navigateur restant) | … |
 | 4 | Gestion de la perte de connexion | Terminé | 11/12/2026 |
 | 5 | Contrôle qualité final | En cours | … |
 | 6 | Jalon final du niveau 3 et démonstration | En cours | … |
@@ -69,21 +69,25 @@ Non. La corbeille sert de filet de sécurité et de trace ; un vidage silencieux
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Alerte de stock bas, avec un seuil défini | [ ] | … | … |
-| Alerte de commandes en retard | [ ] | … | … |
-| Alertes affichées avec un texte et une icône, pas la couleur seule | [ ] | … | … |
-| Lien de chaque alerte vers la liste filtrée correspondante | [ ] | … | … |
-| Calcul des alertes réalisé côté base de données | [ ] | … | … |
+| Alerte de stock bas, avec un seuil défini | [x] | 2026-12-11 | ETU 1 (4242) |
+| Alerte de commandes en retard | [x] | 2026-12-11 | ETU 1 (4242) |
+| Alertes affichées avec un texte et une icône, pas la couleur seule | [x] | 2026-12-11 | ETU 1 (4242) |
+| Lien de chaque alerte vers la liste filtrée correspondante | [x] | 2026-12-11 | ETU 1 (4242) |
+| Calcul des alertes réalisé côté base de données | [x] | 2026-12-11 | ETU 1 (4242) |
 
 **Définitions retenues :**
 
-- Seuil de stock bas (valeur fixe ou propre à chaque produit) : …
-- Critère d'une commande en retard : …
+- Seuil de stock bas (valeur fixe ou propre à chaque produit) : propre à chaque article (`articles.stock_threshold`, défaut 5); alerte lorsque `stock <= stock_threshold`.
+- Critère d'une commande en retard : commande non supprimée au statut `en_cours`, dont `date_commande` remonte à plus de 48 heures.
 
 **Requête SQL de l'alerte de stock bas (à coller) :**
 
 ```sql
-…
+SELECT a.id, a.reference, a.nom, a.stock, a.stock_threshold
+FROM articles a
+WHERE a.deleted_at IS NULL
+  AND a.stock <= a.stock_threshold
+ORDER BY (a.stock - a.stock_threshold) ASC;
 ```
 
 ---
@@ -92,15 +96,15 @@ Non. La corbeille sert de filet de sécurité et de trace ; un vidage silencieux
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [ ] | … | … |
-| Choix de la langue (au moins deux langues pour les libellés principaux) | [ ] | … | … |
-| Activation et désactivation des notifications | [ ] | … | … |
-| Préférences enregistrées côté serveur | [ ] | … | … |
-| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [ ] | … | … |
+| Table des préférences (par exemple `UserPreference`) ajoutée au schéma | [x] | 2026-12-11 | ETU 1 (4242) |
+| Choix de la langue (au moins deux langues pour les libellés principaux) | [x] | 2026-12-11 | ETU 1 (4242) |
+| Activation et désactivation des notifications | [x] | 2026-12-11 | ETU 1 (4242) |
+| Préférences enregistrées côté serveur | [x] | 2026-12-11 | ETU 1 (4242) |
+| Préférences retrouvées après déconnexion puis connexion depuis un autre navigateur | [ ] | À tester manuellement | — |
 
 **Organisation retenue pour les textes traduits (fichiers de langue, tableau, autre) et justification :**
 
-…
+Fichiers PHP par langue et module (`lang/fr/common.php`, `lang/mg/common.php`) qui retournent un tableau clé/texte. `__()` charge la langue de session et reprend le français si une clé manque.
 
 ---
 
@@ -130,18 +134,18 @@ La requête peut être arrivée au serveur et avoir créé la commande, alors qu
 - [ ] Droits vérifiés sur chaque route, y compris les nouvelles (corbeille, journal, préférences)
 - [ ] Base SQLite recréée de zéro à partir des scripts, sans erreur
 - [ ] Parcours principaux relus par le binôme sur téléphone et sur ordinateur
-- [ ] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
-- [ ] (Optionnel) Tests automatisés sur les parcours critiques
+- [x] Liste des fonctions non terminées, avec leur état, rédigée dans le `README`
+- [x] (Optionnel) Tests automatisés sur les parcours critiques
 
-**Faiblesses connues du projet, expliquées honnêtement :** …
+**Faiblesses connues du projet, expliquées honnêtement :** Les tests automatisés utilisent une base SQLite en mémoire; la base de travail n'a pas été migrée ni réinitialisée. Le test de reconnexion depuis un autre navigateur, les autorisations HTTP de `/preferences` dans un navigateur et les parcours téléphone/ordinateur restent à faire. Les fonctions de corbeille et de perte de connexion restent au bloc ETU 4371.
 
 ---
 
 ## Étape 6 : Jalon final du niveau 3 et démonstration
 
 - [ ] Dépôt Git propre, avec un historique de commits lisible
-- [ ] `README` à jour (installation, lancement, comptes de démonstration)
-- [ ] `schema.sql` et `seed.sql` à jour
+- [x] `README` à jour (installation, lancement, comptes de démonstration)
+- [x] `schema.sql` et `seed.sql` à jour
 - [ ] Note de recherche complète, sources incluses
 
 **Scénario de démonstration du niveau 3 réalisé sans erreur :**
@@ -165,15 +169,18 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
+| Étapes 2–3 (ETU 4242) | Copilot SDK dans VS Code | Implémenter alertes, seuils, préférences persistantes et traductions; actualiser l'avancement | `php tests/level3_part2_test.php`, vérification `php -l` et `git diff --check` réussis sur SQLite isolée | Adaptation aux tables et routes réelles (`articles`, `commandes`, `/articles`, `/orders`); tests multi-navigateurs et contrôle HTTP laissés à faire |
 | 1 | Cascade (assistant IA) | Aide sur la structure des transactions pour la restauration et la vérification des données liées | `php -l` sur les fichiers modifiés; revue manuelle du code | Ajustement de la logique de transaction dans TrashModel; le reste de l'implémentation (contrôleur, vue, routes) a été fait manuellement |
 | 4 | Cascade (assistant IA) | Aide sur la logique d'idempotence et la gestion des erreurs réseau avec fetch() | `php -l` sur les fichiers modifiés; revue manuelle du code | Ajustement de la logique de vérification des clés d'idempotence et de la gestion fetch; le reste de l'implémentation (modèle, helper, intégration contrôleur) a été fait manuellement |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
+Une première insertion plaçait `findLate()` à l'intérieur de `paginate()`. La vérification `php -l` a détecté l'erreur de syntaxe; la méthode a été déplacée au niveau de la classe avant de relancer les tests.
 L'IA a suggéré une structure de transaction incorrecte pour la restauration. Je m'en suis rendu compte en testant manuellement le code et en voyant que les lignes de commande n'étaient pas restaurées correctement. J'ai corrigé la logique pour restaurer les lignes dans la même transaction que la commande.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
+La préférence est enregistrée en base avec `user_id`, et non uniquement dans la session du navigateur. À la connexion, l'application recharge cette ligne pour restaurer la langue et l'activation des notifications; la vérification depuis un second navigateur reste à faire.
 L'idempotence : c'est le fait qu'une même action peut être exécutée plusieurs fois sans produire d'effets différents. Dans notre cas, si un utilisateur clique deux fois sur "Créer la commande" à cause d'un problème réseau, on ne doit créer qu'une seule commande. On utilise une clé unique pour reconnaître que la demande a déjà été traitée.
 
 ---
@@ -184,6 +191,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
+| 2026-12-11 | Non relevée | Alertes, préférences, migration sûre, tests isolés et mise à jour README/avancement | Vérification manuelle navigateur, autre navigateur et revue par le binôme | Aucun blocage technique; validations manuelles restantes |
 | 11/12/2026 | Non relevée | Séance 0 : prérequis vérifiés, schéma SQL complété, fichiers partagés en place. Étape 1 : corbeille et restauration complétée (TrashModel, TrashController, vue, routes, journalisation, transactions). Étape 4 : gestion perte de connexion complétée (network.js, IdempotencyKey, IdempotencyHelper, intégration OrderController). Avancement mis à jour. | Tests fonctionnels manuels pour la corbeille et la gestion réseau. Étapes 2 et 3 (alertes et préférences) à faire par ETU 4242. Étape 5 et 6 (contrôle qualité et jalon final). | Aucun blocage technique. |
 
 ---
@@ -192,6 +200,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
+| Membre 1 (ETU 1) | Alertes de stock et de commandes en retard, seuils, préférences/langues et tests ciblés |
+| Membre 2 (ETU 2) | … |
 | Membre 1 (ETU 1) | À compléter par ETU 4242 : alertes du tableau de bord, préférences de l'utilisateur |
 | Membre 2 (ETU 2) | TrashModel (restore, forceDelete avec transactions), TrashController (index, restore, destroy), vue trash/index.php, routes_trash.php, network.js (détection en ligne/hors ligne, fetch avec retry), IdempotencyKey modèle, IdempotencyHelper, intégration anti-doublon dans OrderController |
 

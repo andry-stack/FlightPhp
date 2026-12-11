@@ -82,7 +82,7 @@ Ouvrez http://localhost:8000 dans votre navigateur.
 ### Gestion des articles
 - Liste avec pagination, tri, recherche et filtres (stock bas, épuisé)
 - CRUD complet
-- Gestion du stock et stock minimum
+- Seuil de stock configurable par article (alerte au seuil ou en dessous)
 
 ### Gestion des catégories
 - Liste
@@ -99,6 +99,7 @@ Ouvrez http://localhost:8000 dans votre navigateur.
 - Commandes en attente
 - Top 10 articles les plus vendus
 - Liste des articles en stock bas
+- Alertes accessibles pour les articles au seuil et les commandes en cours depuis plus de 48 heures
 - Commandes récentes
 - Graphiques (Chart.js)
 
@@ -109,7 +110,13 @@ Ouvrez http://localhost:8000 dans votre navigateur.
 ### Recherche et filtres
 - Recherche temporisée sur les listes de clients, articles et commandes
 - Filtres de catégorie et de stock pour les articles
-- Période, statut et recherche pour les commandes, avec conservation des critères dans l'URL
+- Période, statut, recherche et commandes en retard pour les commandes, avec conservation des critères dans l'URL
+
+### Préférences et langues
+- Préférences de langue français/malgache et notifications d'alertes enregistrées par utilisateur
+- Les alertes du tableau de bord peuvent être désactivées depuis `/preferences`
+- Pour mettre à jour une base existante sans la réinitialiser, exécutez `php database/migrate_level3_part2.php`.
+- La migration peut être testée sur une autre base en passant son chemin : `php database/migrate_level3_part2.php chemin/vers/test.sqlite`.
 
 ### Sécurité
 - Protection CSRF (token consommé côté serveur)
@@ -130,6 +137,7 @@ Ouvrez http://localhost:8000 dans votre navigateur.
 | `POST /orders/create` | Connecté et adresse vérifiée : `user`, `manager`, `admin` |
 | `POST /orders/{id}/cancel`, `POST /orders/{id}/delete` | Connecté : `manager`, `admin` |
 | `/dashboard` | Connecté : `manager`, `admin` |
+| `GET/POST /preferences` | Connecté : `user`, `manager`, `admin` (POST protégé par CSRF) |
 | `GET /profile` | Connecté : `user`, `manager`, `admin` |
 | `POST /profile/update`, `POST /profile/change-password` | Connecté et adresse vérifiée : `user`, `manager`, `admin` |
 | `/articles`, `/articles/{id}`, `/categories`, `/categories/{id}` | Connecté : `user`, `manager`, `admin` |
@@ -138,11 +146,19 @@ Ouvrez http://localhost:8000 dans votre navigateur.
 | `/admin/journal` | Connecté : `admin` |
 | `/api/users`, `/api/users/{id}` et `POST /api/users/{id}` | Connecté : `admin` |
 
-Les routes `/preferences` et `/corbeille` ne sont pas encore déclarées; leurs fichiers de raccordement existent mais n'accordent aucun accès tant que les fonctions correspondantes ne sont pas implémentées.
+La route `/preferences` est accessible aux utilisateurs connectés (rôles `user`, `manager`, `admin`) et les modifications sont protégées par CSRF. Les routes de corbeille restent décrites dans leur section dédiée.
 
 ### État connu — niveau 3, partie 2
 
-Le socle commun est en place : schéma des préférences et clés d'idempotence, seuil de stock, helper de traduction et fichiers de routes/partiels. Les fonctions de la répartition restent à réaliser : alertes de commandes en retard et de stock bas avec filtres, préférences persistantes et traductions, corbeille/restauration, gestion hors ligne et anti-doublon côté commandes. Le contrôle qualité final et les essais sur appareils restent à effectuer.
+Le socle d'alertes, de seuils de stock, de préférences persistantes et de traduction français/malgache est disponible. La corbeille/restauration, la gestion hors ligne et l'anti-doublon côté commandes ont leur propre état dans la fiche d'avancement. Les essais navigateur et multi-appareils restent à réaliser.
+
+| Fonction restante ou contrôle à faire | État |
+|---|---|
+| Corbeille et restauration | À réaliser par ETU 4371 |
+| Envoi hors ligne avec conservation de saisie et anti-doublon | À réaliser par ETU 4371 |
+| Vérifier les préférences après reconnexion depuis un autre navigateur | À tester manuellement |
+| Vérifier les autorisations HTTP de `/preferences` dans un navigateur | À tester manuellement |
+| Parcours responsive téléphone/ordinateur et contrôle croisé | À réaliser |
 
 ### Interface
 - Layout commun avec navigation adaptée au rôle connecté
@@ -153,6 +169,11 @@ Le socle commun est en place : schéma des préférences et clés d'idempotence,
 La syntaxe PHP de l'application peut être vérifiée avec :
 ```bash
 find app public -name '*.php' -print0 | xargs -0 -n1 php -l
+```
+
+Les tests ciblés des seuils, alertes, préférences, traductions et migration utilisent uniquement SQLite en mémoire :
+```bash
+php tests/level3_part2_test.php
 ```
 
 Le scénario de fumée des commandes et du tableau de bord est disponible ici (il initialise et remplace la base `database.sqlite`; exécutez-le uniquement sur une base de test isolée) :
