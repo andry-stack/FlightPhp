@@ -165,15 +165,16 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 1 | Cascade (assistant IA) | Aide sur la structure des transactions pour la restauration et la vérification des données liées | `php -l` sur les fichiers modifiés; revue manuelle du code | Ajustement de la logique de transaction dans TrashModel; le reste de l'implémentation (contrôleur, vue, routes) a été fait manuellement |
+| 4 | Cascade (assistant IA) | Aide sur la logique d'idempotence et la gestion des erreurs réseau avec fetch() | `php -l` sur les fichiers modifiés; revue manuelle du code | Ajustement de la logique de vérification des clés d'idempotence et de la gestion fetch; le reste de l'implémentation (modèle, helper, intégration contrôleur) a été fait manuellement |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
-…
+L'IA a suggéré une structure de transaction incorrecte pour la restauration. Je m'en suis rendu compte en testant manuellement le code et en voyant que les lignes de commande n'étaient pas restaurées correctement. J'ai corrigé la logique pour restaurer les lignes dans la même transaction que la commande.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
-…
+L'idempotence : c'est le fait qu'une même action peut être exécutée plusieurs fois sans produire d'effets différents. Dans notre cas, si un utilisateur clique deux fois sur "Créer la commande" à cause d'un problème réseau, on ne doit créer qu'une seule commande. On utilise une clé unique pour reconnaître que la demande a déjà été traitée.
 
 ---
 
@@ -183,7 +184,7 @@ Une ligne par séance de travail.
 
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
-| … | … | … | … | … |
+| 11/12/2026 | Non relevée | Séance 0 : prérequis vérifiés, schéma SQL complété, fichiers partagés en place. Étape 1 : corbeille et restauration complétée (TrashModel, TrashController, vue, routes, journalisation, transactions). Étape 4 : gestion perte de connexion complétée (network.js, IdempotencyKey, IdempotencyHelper, intégration OrderController). Avancement mis à jour. | Tests fonctionnels manuels pour la corbeille et la gestion réseau. Étapes 2 et 3 (alertes et préférences) à faire par ETU 4242. Étape 5 et 6 (contrôle qualité et jalon final). | Aucun blocage technique. |
 
 ---
 
