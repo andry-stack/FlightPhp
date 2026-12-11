@@ -242,6 +242,8 @@ class ArticleController
                 Flight::redirect(NavigationHelper::withReturnTo('/articles/' . $id, $returnTo));
                 return;
             }
+            \app\services\AuditLogger::log('soft_delete', $_SESSION['user_id'] ?? null, 'articles', (int) $id);
+
             FlashHelper::success('Article déplacé dans la corbeille.');
             Flight::redirect($returnTo);
         } catch (\PDOException $e) {

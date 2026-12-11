@@ -22,6 +22,11 @@ class AuditLogger
      */
     public static function log(string $action, ?int $userId, ?string $entity = null, ?int $entityId = null, array $details = []): void
     {
+        $sensitiveKeys = ['password', 'password_hash', 'token', 'token_hash', 'csrf'];
+        foreach ($sensitiveKeys as $key) {
+            unset($details[$key]);
+        }
+
         $auditLogModel = new AuditLogModel();
         
         $auditLogModel->create([

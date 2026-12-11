@@ -213,6 +213,8 @@ class OrderController
             return;
         }
 
+        \app\services\AuditLogger::log('soft_delete', $_SESSION['user_id'] ?? null, 'orders', (int) $id);
+
         FlashHelper::success('Commande déplacée dans la corbeille.');
         Flight::redirect($returnTo);
     }

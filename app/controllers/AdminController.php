@@ -44,10 +44,13 @@ class AdminController
             return;
         }
 
+        $entry = $this->trashModel->getDeletedEntry($entity, (int) $id);
+
         try {
             if (!$this->trashModel->forceDelete($entity, (int) $id)) {
                 FlashHelper::error('Cet élément n’existe plus dans la corbeille.');
             } else {
+                \app\services\AuditLogger::log('hard_delete', $_SESSION['user_id'] ?? null, $entity, (int) $id, ['label' => $entry['label'] ?? 'unknown']);
                 FlashHelper::success('Élément supprimé définitivement.');
             }
         } catch (\PDOException $e) {
