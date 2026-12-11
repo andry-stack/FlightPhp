@@ -113,6 +113,7 @@
                         <th>Catégorie</th>
                         <th><a href="<?= htmlspecialchars($sortUrl('prix_vente')) ?>">Prix vente</a></th>
                         <th><a href="<?= htmlspecialchars($sortUrl('stock')) ?>">Stock</a></th>
+                        <th><?= __('common.stock_threshold') ?></th>
                         <th>État</th>
                         <th>Actions</th>
                     </tr>
@@ -125,6 +126,7 @@
                             <td><?= htmlspecialchars($article['categorie_nom'] ?? 'Non classé') ?></td>
                             <td><?= number_format((float) $article['prix_vente'], 2, ',', ' ') ?> €</td>
                             <td><?= (int) $article['stock'] ?></td>
+                            <td><?= (int) ($article['stock_threshold'] ?? $article['stock_min'] ?? 5) ?></td>
                             <td>
                                 <?php if ((int) $article['stock'] === 0): ?>
                                     <span class="badge badge-out">Rupture</span>

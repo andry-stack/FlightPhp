@@ -35,7 +35,11 @@ class ArticleController
         $categoryId = filter_var($query['category'] ?? null, FILTER_VALIDATE_INT);
         $categoryId = $categoryId !== false && $categoryId > 0 ? $categoryId : null;
         $search = is_string($query['search'] ?? null) ? trim($query['search']) : '';
-        $filterStock = is_string($query['stock'] ?? null) ? $query['stock'] : null;
+        $requestedStockFilter = $query['stock'] ?? $query['filtre'] ?? null;
+        $filterStock = is_string($requestedStockFilter) ? $requestedStockFilter : null;
+        if ($filterStock === 'stock_bas') {
+            $filterStock = 'low';
+        }
         if (!in_array($filterStock, ['low', 'out'], true)) {
             $filterStock = null;
         }
@@ -263,7 +267,12 @@ class ArticleController
             'prix_achat' => is_scalar($input['prix_achat'] ?? null) ? trim((string) $input['prix_achat']) : '',
             'prix_vente' => is_scalar($input['prix_vente'] ?? null) ? trim((string) $input['prix_vente']) : '',
             'stock' => is_scalar($input['stock'] ?? null) ? trim((string) $input['stock']) : '',
-            'stock_min' => is_scalar($input['stock_min'] ?? null) ? trim((string) $input['stock_min']) : ''
+            'stock_threshold' => is_scalar($input['stock_threshold'] ?? $input['stock_min'] ?? null)
+                ? trim((string) ($input['stock_threshold'] ?? $input['stock_min']))
+                : '',
+            'stock_min' => is_scalar($input['stock_threshold'] ?? $input['stock_min'] ?? null)
+                ? trim((string) ($input['stock_threshold'] ?? $input['stock_min']))
+                : ''
         ];
     }
 }

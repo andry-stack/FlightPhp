@@ -68,6 +68,13 @@
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <div>
+                    <label for="filter"><?= __('common.order_filter') ?></label>
+                    <select id="filter" name="filter">
+                        <option value="all" <?= $filters['filter'] === 'all' ? 'selected' : '' ?>><?= __('common.all_orders') ?></option>
+                        <option value="late" <?= $filters['filter'] === 'late' ? 'selected' : '' ?>><?= __('common.late_orders') ?></option>
+                    </select>
+                </div>
                 <button type="submit" class="btn btn-secondary">Filtrer</button>
             </form>
             <a href="<?= htmlspecialchars(\app\utils\NavigationHelper::withReturnTo('/orders/create', $return_to), ENT_QUOTES, 'UTF-8') ?>" class="btn">Nouvelle commande</a>

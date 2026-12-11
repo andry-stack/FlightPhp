@@ -20,14 +20,15 @@ class OrderModel extends Model
         ?int $userId = null,
         string $period = 'all',
         string $status = 'all',
-        string $search = ''
+        string $search = '',
+        string $filter = 'all'
     ): array
     {
         $page = max(1, $page);
         $perPage = min(100, max(1, $perPage));
         $offset = ($page - 1) * $perPage;
 
-        [$where, $params] = $this->buildFilters($userId, $period, $status, $search);
+        [$where, $params] = $this->buildFilters($userId, $period, $status, $search, $filter);
         $sql = "SELECT c.*, cl.nom as client_nom, cl.prenom as client_prenom, u.nom as vendeur_nom,
                        u.prenom as vendeur_prenom
                 FROM {$this->table} c
@@ -40,7 +41,7 @@ class OrderModel extends Model
         
         $data = $this->db->fetchAll($sql, $params);
 
-        [$where, $countParams] = $this->buildFilters($userId, $period, $status, $search);
+        [$where, $countParams] = $this->buildFilters($userId, $period, $status, $search, $filter);
         $totals = $this->fetchOne(
             "SELECT COUNT(*) AS total,
                     COALESCE(SUM(c.total_ht), 0) AS total_ht,
@@ -53,7 +54,7 @@ class OrderModel extends Model
         if ($totals === null) {
             throw new \UnexpectedValueException('Les totaux des commandes sont introuvables.');
         }
-        
+
         return [
             'data' => $data,
             'total' => (int) $totals['total'],
@@ -63,6 +64,25 @@ class OrderModel extends Model
             'total_ht' => (float) $totals['total_ht'],
             'total_ttc' => (float) $totals['total_ttc']
         ];
+    }
+
+    public function findLate(?int $userId = null): array
+    {
+        $sql = "SELECT c.id, c.date_commande, c.statut
+                FROM {$this->table} c
+                WHERE c.deleted_at IS NULL
+                  AND c.statut = 'en_cours'
+                  AND c.date_commande < datetime('now', '-48 hours')";
+        $params = [];
+
+        if ($userId !== null) {
+            $sql .= ' AND c.utilisateur_id = ?';
+            $params[] = $userId;
+        }
+
+        $sql .= ' ORDER BY c.date_commande ASC';
+
+        return $this->db->fetchAll($sql, $params);
     }
 
     /**
@@ -294,7 +314,13 @@ class OrderModel extends Model
         return (int) $this->db->fetchField($sql, $params);
     }
 
-    private function buildFilters(?int $userId, string $period, string $status, string $search): array
+    private function buildFilters(
+        ?int $userId,
+        string $period,
+        string $status,
+        string $search,
+        string $filter = 'all'
+    ): array
     {
         $where = ['c.deleted_at IS NULL'];
         $params = [];
@@ -327,6 +353,11 @@ class OrderModel extends Model
         } elseif (in_array($status, ['en_cours', 'payee', 'annulee'], true)) {
             $where[] = 'c.statut = ?';
             $params[] = $status;
+        }
+
+        if ($filter === 'late') {
+            $where[] = "c.statut = 'en_cours'";
+            $where[] = "c.date_commande < datetime('now', '-48 hours')";
         }
 
         $search = trim($search);

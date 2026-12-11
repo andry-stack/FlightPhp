@@ -104,9 +104,9 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="stock_min">Stock minimum *</label>
-                    <input type="number" id="stock_min" name="stock_min" min="0" required value="<?= htmlspecialchars((string) ($old['stock_min'] ?? '0')) ?>">
-                    <?php if (!empty($errors['stock_min'])): ?><div class="error"><?= htmlspecialchars($errors['stock_min']) ?></div><?php endif; ?>
+                    <label for="stock_threshold"><?= __('common.stock_threshold') ?> *</label>
+                    <input type="number" id="stock_threshold" name="stock_threshold" min="0" required value="<?= htmlspecialchars((string) ($old['stock_threshold'] ?? $old['stock_min'] ?? '5')) ?>">
+                    <?php if (!empty($errors['stock_threshold'])): ?><div class="error"><?= htmlspecialchars($errors['stock_threshold']) ?></div><?php endif; ?>
                 </div>
 
                 <div class="actions">

@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\models\OrderModel;
 use app\models\ArticleModel;
+use app\models\UserPreference;
 use \Flight;
 
 /**
@@ -14,11 +15,13 @@ class DashboardController
 {
     private OrderModel $orderModel;
     private ArticleModel $articleModel;
+    private UserPreference $userPreference;
 
     public function __construct()
     {
         $this->orderModel = new OrderModel();
         $this->articleModel = new ArticleModel();
+        $this->userPreference = new UserPreference();
     }
 
     /**
@@ -31,22 +34,26 @@ class DashboardController
             ? $period
             : 'month';
         $periodLabels = [
-            'day' => 'Aujourd’hui',
-            'week' => '7 derniers jours',
-            'month' => 'Ce mois',
-            'year' => 'Cette année',
-            'all' => 'Toutes les dates'
+            'day' => __('common.period_day'),
+            'week' => __('common.period_week'),
+            'month' => __('common.period_month'),
+            'year' => __('common.period_year'),
+            'all' => __('common.period_all')
         ];
 
         $salesDay = $this->orderModel->getSalesStats('day');
         $salesSelected = $this->orderModel->getSalesStats($period);
         $pendingOrders = $this->orderModel->getPendingOrdersCount();
 
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        $preferences = $this->userPreference->getOrCreate($userId);
+
         // Articles les plus vendus
         $bestSellers = $this->articleModel->getBestSellers(10);
         
         // Stock bas
-        $lowStock = $this->articleModel->getLowStock();
+        $lowStock = $this->articleModel->findLowStock();
+        $lateOrders = $this->orderModel->findLate();
         
         // Filtrer selon le rôle
         $userId = null;
@@ -64,6 +71,8 @@ class DashboardController
             'pending_orders' => $pendingOrders,
             'best_sellers' => $bestSellers,
             'low_stock' => $lowStock,
+            'late_orders' => $lateOrders,
+            'notifications_enabled' => (bool) $preferences['notifications_enabled'],
             'recent_orders' => $recentOrders
         ]);
     }

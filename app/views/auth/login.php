@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="<?= htmlspecialchars($_SESSION['locale'] ?? 'fr', ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Connexion - Gestion Quincaillerie</title>
+    <title><?= __('common.login_title') ?> - Gestion Quincaillerie</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 40px 20px; }
@@ -28,7 +28,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>Connexion</h1>
+        <h1><?= __('common.login_title') ?></h1>
         
         <?php if (!empty($success)): ?>
             <div class="alert alert-success" role="status"><?= htmlspecialchars($success) ?></div>
@@ -44,7 +44,7 @@
         <form method="POST" action="/login" id="loginForm" data-loading-form>
             <?= \app\utils\CsrfHelper::field() ?>
             <div class="form-group">
-                <label for="email">Email *</label>
+                <label for="email"><?= __('common.email') ?> *</label>
                 <input type="email" id="email" name="email" value="<?= htmlspecialchars($old['email'] ?? '') ?>" required>
                 <?php if (isset($errors['email'])): ?>
                     <div class="error"><?= htmlspecialchars($errors['email']) ?></div>
@@ -52,14 +52,14 @@
             </div>
 
             <div class="form-group">
-                <label for="password">Mot de passe *</label>
+                <label for="password"><?= __('common.password') ?> *</label>
                 <input type="password" id="password" name="password" required>
                 <?php if (isset($errors['password'])): ?>
                     <div class="error"><?= htmlspecialchars($errors['password']) ?></div>
                 <?php endif; ?>
             </div>
 
-            <button type="submit" class="btn" id="submitBtn">Se connecter</button>
+            <button type="submit" class="btn" id="submitBtn"><?= __('common.sign_in') ?></button>
         </form>
 
         <script>
@@ -67,7 +67,7 @@
                 const btn = document.getElementById('submitBtn');
                 const originalText = btn.textContent;
                 btn.disabled = true;
-                btn.textContent = 'Envoi en cours...';
+                btn.textContent = <?= json_encode(__('common.sending'), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 
                 // Réactiver le bouton en cas d'erreur réseau
                 window.addEventListener('error', function handler() {
@@ -87,11 +87,11 @@
         </script>
         
         <div class="link">
-            <a href="/register">Pas encore de compte ? S'inscrire</a>
+            <a href="/register"><?= __('common.register_prompt') ?></a>
             <br><br>
-            <a href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+            <a href="/mot-de-passe-oublie"><?= __('common.forgot_password') ?></a>
             <br><br>
-            <a href="/verification-email">Renvoyer le lien de vérification</a>
+            <a href="/verification-email"><?= __('common.verification_link') ?></a>
         </div>
     </div>
 </body>

@@ -68,14 +68,14 @@
                 <div class="label">Stock actuel</div>
                 <div class="value"><?= (int) $article['stock'] ?></div>
 
-                <div class="label">Stock minimum</div>
-                <div class="value"><?= (int) $article['stock_min'] ?></div>
+                <div class="label"><?= __('common.stock_threshold') ?></div>
+                <div class="value"><?= (int) ($article['stock_threshold'] ?? $article['stock_min'] ?? 5) ?></div>
 
                 <div class="label">État</div>
                 <div class="value">
                     <?php if ((int) $article['stock'] === 0): ?>
                         <span class="badge badge-out">Rupture</span>
-                    <?php elseif ((int) $article['stock'] < (int) $article['stock_min']): ?>
+                    <?php elseif ((int) $article['stock'] <= (int) ($article['stock_threshold'] ?? $article['stock_min'] ?? 5)): ?>
                         <span class="badge badge-low">Stock bas</span>
                     <?php else: ?>
                         <span class="badge badge-ok">Disponible</span>

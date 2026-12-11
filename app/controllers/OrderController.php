@@ -37,6 +37,10 @@ class OrderController
         $status = is_string($query['status'] ?? null) ? $query['status'] : 'all';
         $status = in_array($status, ['all', 'active', 'en_cours', 'payee', 'annulee'], true) ? $status : 'all';
         $search = is_string($query['search'] ?? null) ? trim($query['search']) : '';
+        $requestedFilter = $query['filter'] ?? $query['filtre'] ?? null;
+        $filter = is_string($requestedFilter) && in_array($requestedFilter, ['late', 'en_retard'], true)
+            ? 'late'
+            : 'all';
         $userId = ($_SESSION['user_role'] ?? null) === 'user' ? (int) $_SESSION['user_id'] : null;
         $returnParams = $query;
         unset($returnParams['return_to']);
@@ -45,7 +49,7 @@ class OrderController
             $returnTo .= '?' . http_build_query($returnParams);
         }
 
-        $result = $this->orderModel->paginate($page, $perPage, $userId, $period, $status, $search);
+        $result = $this->orderModel->paginate($page, $perPage, $userId, $period, $status, $search, $filter);
 
         Flight::render('orders/index', [
             'orders' => $result['data'],
@@ -63,7 +67,8 @@ class OrderController
             'filters' => [
                 'period' => $period,
                 'status' => $status,
-                'search' => $search
+                'search' => $search,
+                'filter' => $filter
             ],
             'return_to' => NavigationHelper::sanitizeReturnTo($returnTo, '/orders')
         ]);

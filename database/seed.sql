@@ -57,6 +57,10 @@ INSERT INTO articles (reference, nom, description, categorie_id, prix_achat, pri
 ('LUN01', 'Lunettes de protection', 'Lunettes anti-projection', 8, 3.50, 7.50, 30, 10),
 ('GANT01', 'Gants de travail', 'Gants en cuir renforcés', 8, 6.00, 12.90, 25, 8);
 
+-- Seuils de réapprovisionnement personnalisés; MART01 illustre une alerte de stock bas.
+UPDATE articles SET stock_threshold = stock_min;
+UPDATE articles SET stock_threshold = 30 WHERE reference = 'MART01';
+
 -- Clients
 INSERT INTO clients (nom, prenom, email, telephone, adresse, code_postal, ville, notes) VALUES
 ('Durand', 'Marie', 'marie.durand@email.com', '0612345678', '12 rue de la Paix', '75001', 'Paris', 'Client fidèle'),

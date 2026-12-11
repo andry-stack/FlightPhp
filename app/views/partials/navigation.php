@@ -4,13 +4,13 @@
     <div class="site-header__inner">
         <a class="brand" href="<?= $homeUrl ?>">Gestion Quincaillerie</a>
         <?php if ($role): ?>
-        <nav class="main-nav" aria-label="Navigation principale">
-            <?php if (in_array($role, ['manager', 'admin'], true)): ?><a href="/dashboard">Tableau de bord</a><?php endif; ?>
-            <a href="/orders">Commandes</a><?php if ($role !== 'admin'): ?><a href="/customers">Clients</a><?php endif; ?><a href="/articles">Articles</a>
-            <?php if (in_array($role, ['manager', 'admin'], true)): ?><a href="/categories">Catégories</a><?php endif; ?>
-            <?php if ($role === 'admin'): ?><a href="/admin/trash">Corbeille</a><?php endif; ?>
+        <nav class="main-nav" aria-label="<?= __('common.primary_navigation') ?>">
+            <?php if (in_array($role, ['manager', 'admin'], true)): ?><a href="/dashboard"><?= __('common.dashboard') ?></a><?php endif; ?>
+            <a href="/orders"><?= __('common.orders') ?></a><?php if ($role !== 'admin'): ?><a href="/customers"><?= __('common.customers') ?></a><?php endif; ?><a href="/articles"><?= __('common.articles') ?></a>
+            <?php if (in_array($role, ['manager', 'admin'], true)): ?><a href="/categories"><?= __('common.categories') ?></a><?php endif; ?>
+            <?php if ($role === 'admin'): ?><a href="/admin/trash"><?= __('common.trash') ?></a><?php endif; ?>
         </nav>
-        <div class="user-menu"><span><?= htmlspecialchars($_SESSION['user_name'] ?? $role) ?></span><a href="/profile">Profil</a><a href="/logout">Déconnexion</a></div>
+        <div class="user-menu"><span><?= htmlspecialchars($_SESSION['user_name'] ?? $role) ?></span><a href="/preferences"><?= __('common.preferences_title') ?></a><a href="/profile"><?= __('common.profile') ?></a><a href="/logout"><?= __('common.logout') ?></a></div>
         <?php endif; ?>
     </div>
 </header>
@@ -54,9 +54,9 @@ foreach ($segments as $index => $segment) {
 }
 ?>
 <?php if ($crumbs !== [] && $currentPath !== $homeUrl): ?>
-    <nav class="breadcrumbs" aria-label="Fil d’Ariane">
+    <nav class="breadcrumbs" aria-label="<?= __('common.breadcrumbs') ?>">
         <ol>
-            <li><a href="<?= $homeUrl ?>">Accueil</a></li>
+            <li><a href="<?= $homeUrl ?>"><?= __('common.home') ?></a></li>
             <?php foreach ($crumbs as $index => $crumb): ?>
                 <li>
                     <?php if ($index === count($crumbs) - 1): ?>
