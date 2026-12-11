@@ -5,8 +5,6 @@
  * Géré par : Ranton1704 (ETU 4242)
  */
 
-use \Flight;
-
 // Mot de passe oublié
 Flight::route('GET /mot-de-passe-oublie', function() {
     // TODO: PasswordResetController::showForm()
