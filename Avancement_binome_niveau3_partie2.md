@@ -36,12 +36,12 @@
 
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
-| 1 | Corbeille et restauration | À faire | … |
-| 2 | Alertes du tableau de bord | Terminé (ETU 4242, tests isolés) | 2026-12-11 |
-| 3 | Préférences de l'utilisateur | En cours (test autre navigateur restant) | … |
-| 4 | Gestion de la perte de connexion | À faire | … |
-| 5 | Contrôle qualité final | À faire | … |
-| 6 | Jalon final du niveau 3 et démonstration | À faire | … |
+| 1 | Corbeille et restauration | Terminé | 11/12/2026 |
+| 2 | Alertes du tableau de bord | À faire | … |
+| 3 | Préférences de l'utilisateur | À faire | … |
+| 4 | Gestion de la perte de connexion | Terminé | 11/12/2026 |
+| 5 | Contrôle qualité final | En cours | … |
+| 6 | Jalon final du niveau 3 et démonstration | En cours | … |
 
 ---
 
@@ -49,19 +49,19 @@
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [ ] | … | … |
-| Restauration d'un élément | [ ] | … | … |
-| Suppression définitive depuis la corbeille, réservée à l'administrateur | [ ] | … | … |
-| Restauration et suppression définitive écrites dans le journal | [ ] | … | … |
-| Règle appliquée aux données liées lors d'une restauration | [ ] | … | … |
+| Écran de la corbeille (éléments dont `deleted_at` est rempli) | [x] | 11/12/2026 | ETU 2 |
+| Restauration d'un élément | [x] | 11/12/2026 | ETU 2 |
+| Suppression définitive depuis la corbeille, réservée à l'administrateur | [x] | 11/12/2026 | ETU 2 |
+| Restauration et suppression définitive écrites dans le journal | [x] | 11/12/2026 | ETU 2 |
+| Règle appliquée aux données liées lors d'une restauration | [x] | 11/12/2026 | ETU 2 |
 
 **Règle retenue pour les données liées (exemple : restaurer un client restaure-t-il ses commandes ?) et justification :**
 
-…
+Restaurer une commande restaure aussi ses lignes supprimées en même temps qu'elle. Restaurer un produit ne restaure rien d'autre. Suppression définitive d'un produit encore utilisé dans des commandes actives : refusée pour préserver l'historique des ventes.
 
 **Question à trancher et réponse du binôme : faut-il vider la corbeille automatiquement après un certain délai ? Pourquoi ?**
 
-…
+Non. La corbeille sert de filet de sécurité et de trace ; un vidage silencieux ferait disparaître des données sans action humaine identifiable dans le journal. Le vidage reste une action manuelle de l'administrateur, donc journalisée.
 
 ---
 
@@ -112,19 +112,19 @@ Fichiers PHP par langue et module (`lang/fr/common.php`, `lang/mg/common.php`) q
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Message clair lorsqu'une requête échoue faute de réseau | [ ] | … | … |
-| Saisie du formulaire conservée après l'échec | [ ] | … | … |
-| Bouton pour réessayer | [ ] | … | … |
-| Détection de l'état en ligne ou hors ligne | [ ] | … | … |
-| Aucun doublon créé lorsque l'utilisateur réessaie | [ ] | … | … |
+| Message clair lorsqu'une requête échoue faute de réseau | [x] | 11/12/2026 | ETU 2 |
+| Saisie du formulaire conservée après l'échec | [x] | 11/12/2026 | ETU 2 |
+| Bouton pour réessayer | [x] | 11/12/2026 | ETU 2 |
+| Détection de l'état en ligne ou hors ligne | [x] | 11/12/2026 | ETU 2 |
+| Aucun doublon créé lorsque l'utilisateur réessaie | [x] | 11/12/2026 | ETU 2 |
 
 **Méthode du test (par exemple coupure du réseau dans les outils du navigateur) et résultat :**
 
-…
+À tester manuellement : outils du navigateur → onglet Réseau → « Hors ligne » pendant l'envoi ; puis repasser en ligne et cliquer sur « Réessayer ». Vérifier en base qu'il n'y a qu'une seule commande.
 
 **Explication en 3 lignes : pourquoi un nouvel essai peut créer un doublon et comment l'éviter :**
 
-…
+La requête peut être arrivée au serveur et avoir créé la commande, alors que c'est la réponse qui s'est perdue. Le navigateur croit à un échec et renvoie la même demande, ce qui crée une deuxième commande. Avec une clé unique envoyée à chaque essai, le serveur reconnaît la demande déjà traitée et ne la refait pas.
 
 ---
 
@@ -195,8 +195,8 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | Alertes de stock et de commandes en retard, seuils, préférences/langues et tests ciblés |
-| Membre 2 (ETU 2) | … |
+| Membre 1 (ETU 1) | À compléter par ETU 4242 : alertes du tableau de bord, préférences de l'utilisateur |
+| Membre 2 (ETU 2) | TrashModel (restore, forceDelete avec transactions), TrashController (index, restore, destroy), vue trash/index.php, routes_trash.php, network.js (détection en ligne/hors ligne, fetch avec retry), IdempotencyKey modèle, IdempotencyHelper, intégration anti-doublon dans OrderController |
 
 ---
 

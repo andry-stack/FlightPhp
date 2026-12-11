@@ -112,11 +112,30 @@ class OrderController
         }
 
         try {
+            $idempotencyKey = $submitted['idempotency_key'] ?? null;
+            $userId = (int) $_SESSION['user_id'];
+
+            if ($idempotencyKey) {
+                $idempotencyModel = new \app\models\IdempotencyKey();
+                $existing = $idempotencyModel->findByKey($idempotencyKey);
+                if ($existing && (int) $existing['user_id'] === $userId && $existing['entity'] === 'orders') {
+                    FlashHelper::success('Commande créée avec succès.');
+                    Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $existing['entity_id'], $returnTo));
+                    return;
+                }
+            }
+
             $orderId = $this->orderModel->createWithLines([
                 'client_id' => $clientId,
-                'utilisateur_id' => (int) $_SESSION['user_id'],
+                'utilisateur_id' => $userId,
                 'statut' => 'en_cours'
             ], $lines);
+
+            if ($idempotencyKey) {
+                $idempotencyModel = new \app\models\IdempotencyKey();
+                $idempotencyModel->create($idempotencyKey, $userId, 'orders', $orderId);
+            }
+
             FlashHelper::success('Commande créée avec succès.');
             Flight::redirect(NavigationHelper::withReturnTo('/orders/' . $orderId, $returnTo));
         } catch (\DomainException $e) {
