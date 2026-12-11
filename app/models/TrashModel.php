@@ -80,11 +80,60 @@ class TrashModel extends Model
         }
 
         $table = self::ENTITIES[$entity]['table'];
+
+        if ($entity === 'articles') {
+            $check = $this->db->fetchOne(
+                "SELECT COUNT(*) AS count FROM lignes_commande lc
+                 JOIN commandes c ON lc.commande_id = c.id
+                 WHERE lc.article_id = ? AND c.deleted_at IS NULL",
+                [$id]
+            );
+            if ($check && (int) $check['count'] > 0) {
+                throw new \DomainException('Ce produit est encore utilisé dans des commandes actives et ne peut pas être supprimé définitivement.');
+            }
+        }
+
         $statement = $this->db->runQuery(
             "DELETE FROM {$table} WHERE id = ? AND deleted_at IS NOT NULL",
             [$id]
         );
 
         return $statement->rowCount() === 1;
+    }
+
+    public function restore(string $entity, int $id): bool
+    {
+        if ($id < 1 || !isset(self::ENTITIES[$entity])) {
+            throw new \InvalidArgumentException('Type ou identifiant de corbeille invalide.');
+        }
+
+        $table = self::ENTITIES[$entity]['table'];
+
+        try {
+            $this->db->beginTransaction();
+
+            $statement = $this->db->runQuery(
+                "UPDATE {$table} SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL",
+                [$id]
+            );
+
+            if ($statement->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            if ($entity === 'orders') {
+                $this->db->runQuery(
+                    "UPDATE lignes_commande SET deleted_at = NULL WHERE commande_id = ? AND deleted_at IS NOT NULL",
+                    [$id]
+                );
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 }

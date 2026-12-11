@@ -59,9 +59,10 @@
             <div class="alert alert-error"><?= htmlspecialchars($errors['general']) ?></div>
         <?php endif; ?>
         
-        <form method="POST" action="/orders/create" id="orderForm" data-loading-form>
+        <form method="POST" action="/orders/create" id="orderForm" data-loading-form data-safe-submit>
             <?= \app\utils\CsrfHelper::field() ?>
             <input type="hidden" name="return_to" value="<?= htmlspecialchars($return_to, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="idempotency_key" value="<?= \app\helpers\IdempotencyHelper::getKey() ?>">
             <div class="card">
                 <h2>Client</h2>
                 <div class="form-group">
