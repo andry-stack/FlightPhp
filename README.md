@@ -54,10 +54,18 @@ Ouvrez http://localhost:8080 dans votre navigateur.
 
 ### Authentification
 - Inscription avec hachage de mot de passe
+- Vérification de l'adresse e-mail à l'inscription et lors d'un changement d'adresse
 - Connexion avec vérification
 - Déconnexion
-- Mot de passe oublié (jeton de réinitialisation; le lien est affiché en environnement de développement)
+- Mot de passe oublié (jeton haché en base, à usage unique, valable 30 minutes)
 - Changement de mot de passe (avec vérification de l'ancien)
+
+### Méthode d'envoi des e-mails
+- En développement, les e-mails sont simulés et ajoutés à `storage/logs/mail.log` (une entrée JSON par ligne).
+- Chaque entrée contient la date, le destinataire, le sujet et le corps du message.
+- Les liens de vérification expirent après 24 heures. Aucun e-mail réel n'est envoyé.
+- Définissez `APP_URL` si l'application n'est pas lancée sur `http://localhost:8000`. Exemple PowerShell : `$env:APP_URL = 'http://localhost:8000'`.
+- Le fichier de journal des e-mails est ignoré par Git.
 
 ### Gestion des clients
 - Liste avec pagination, tri et recherche
@@ -95,7 +103,7 @@ Ouvrez http://localhost:8080 dans votre navigateur.
 - Graphiques (Chart.js)
 
 ### Profil utilisateur
-- Modification du nom et de l'adresse e-mail
+- Modification du nom et changement d'adresse e-mail après confirmation du lien envoyé à la nouvelle adresse
 - Changement de mot de passe avec vérification de l'ancien
 
 ### Recherche et filtres
@@ -106,6 +114,7 @@ Ouvrez http://localhost:8080 dans votre navigateur.
 ### Sécurité
 - Protection CSRF (token consommé côté serveur)
 - Anti double soumission
+- Les utilisateurs non vérifiés peuvent se connecter et consulter, mais ne peuvent pas créer de commande ou modifier leur profil
 - Rôles : user, manager, admin
 - Contrôle d'accès par rôle
 - Contrôle de propriété (vendeurs ne voient que leurs commandes)
@@ -135,13 +144,14 @@ project-root/
 │
 ├── app/
 │   ├── config/          # Configuration (config.php, services.php, routes.php)
-│   ├── controllers/     # Contrôleurs (Auth, Customer, Order, Article, Category, Profile, Dashboard, Admin)
-│   ├── middlewares/     # Middlewares (Auth, Role)
-│   ├── models/          # Modèles (Model, User, Customer, Order, Article, Category, Trash, AuditLog, Expense)
+│   ├── controllers/     # Contrôleurs (Auth, PasswordReset, EmailVerification, Customer, Order, Article, Category, Profile, Dashboard, Admin)
+│   ├── middlewares/     # Middlewares (Auth, Role, Verified)
+│   ├── models/          # Modèles (Model, User, PasswordReset, EmailVerification, Customer, Order, Article, Category, Trash, AuditLog, Expense)
 │   ├── utils/           # Helpers (CsrfHelper, FlashHelper, NavigationHelper)
 │   └── views/           # Vues (auth, customers, orders, articles, categories, profile, dashboard)
 │
 ├── database/            # Scripts SQL (schema.sql, seed.sql)
+├── storage/logs/        # E-mails simulés (ignorés par Git)
 ├── public/              # Racine web (index.php)
 ├── maquettes/           # Documentation des maquettes
 ├── init_db.php          # Script d'initialisation de la base de données
@@ -154,7 +164,7 @@ project-root/
 Le script `seed.sql` crée les utilisateurs suivants :
 - **admin@quincaillerie.com** / password (Administrateur)
 - **manager@quincaillerie.com** / password (Gestionnaire)
-- **vendeur@quincaillerie.com** / password (Vendeur)
+- **vendeur@quincaillerie.com** / password (Vendeur, adresse non vérifiée)
 
 ## Nettoyage
 

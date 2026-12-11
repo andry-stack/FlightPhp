@@ -5,7 +5,6 @@
  * Géré par : andry-stack (ETU 4371)
  */
 
-use \Flight;
 
 // Journal d'audit (réservé à l'administrateur)
 Flight::route('GET /admin/journal', function() {

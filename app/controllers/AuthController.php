@@ -3,8 +3,10 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\models\EmailVerificationModel;
+use app\services\Mailer;
 use app\utils\FlashHelper;
-use flight\Engine;
+use app\utils\PublicUrl;
 use \Flight;
 
 /**
@@ -70,16 +72,28 @@ class AuthController
             return;
         }
 
-        // Créer l'utilisateur
+        // Création du compte : l'adresse reste non vérifiée jusqu'à l'utilisation du lien.
         try {
             $userId = $this->userModel->register($data);
-            FlashHelper::success('Compte créé avec succès. Vous pouvez maintenant vous connecter.');
-            Flight::redirect('/login');
-        } catch (\Exception $e) {
+        } catch (\PDOException $e) {
             $errors['general'] = 'Une erreur est survenue lors de la création du compte.';
             FlashHelper::withForm($errors, $this->oldRegistrationInput($data));
             Flight::redirect('/register');
+            return;
         }
+
+        $email = trim((string) $data['email']);
+        $token = (new EmailVerificationModel())->createToken($userId, $email);
+        $link = PublicUrl::forPath('/verifier-email/' . $token);
+        Mailer::send(
+            $email,
+            'Vérification de votre adresse e-mail',
+            "Pour vérifier votre adresse, ouvrez ce lien (valable 24 heures) :\n" . $link
+        );
+
+        FlashHelper::set('verification_email', $email);
+        FlashHelper::success('Compte créé. Consultez le message de vérification envoyé à votre adresse.');
+        Flight::redirect('/verification-email');
     }
 
     /**
@@ -144,8 +158,16 @@ class AuthController
         $_SESSION['user_prenom'] = $user['prenom'];
         $_SESSION['user_name'] = trim($user['prenom'] . ' ' . $user['nom']);
         $_SESSION['user_role'] = $user['role'];
+        $_SESSION['user_email_verified_at'] = $user['email_verified_at'] ?? null;
 
-        FlashHelper::success('Bienvenue ' . $user['prenom'] . ' !');
+        if (empty($user['email_verified_at'])) {
+            FlashHelper::set('verification_email', $user['email']);
+            FlashHelper::success(
+                'Bienvenue ' . $user['prenom'] . ' ! Vérifiez votre adresse e-mail avant de créer une commande ou modifier votre profil.'
+            );
+        } else {
+            FlashHelper::success('Bienvenue ' . $user['prenom'] . ' !');
+        }
         Flight::redirect('/');
     }
 
@@ -161,128 +183,6 @@ class AuthController
         }
         session_destroy();
         Flight::redirect('/login');
-    }
-
-    /**
-     * Formulaire mot de passe oublié
-     */
-    public function forgotPasswordForm()
-    {
-        Flight::render('auth/forgot_password', [
-            'errors' => FlashHelper::get('errors', []),
-            'old' => FlashHelper::get('old', []),
-            'error' => FlashHelper::get('error'),
-            'success' => FlashHelper::get('success')
-        ]);
-    }
-
-    /**
-     * Traitement mot de passe oublié
-     */
-    public function forgotPassword()
-    {
-        $data = Flight::request()->data->getData();
-
-        // Validation CSRF
-        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
-            Flight::redirect('/forgot-password');
-            return;
-        }
-
-        $errors = [];
-
-        $email = is_string($data['email'] ?? null) ? trim($data['email']) : '';
-        if ($email === '') {
-            $errors['email'] = 'L\'email est requis';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $errors['email'] = 'L\'email n\'est pas valide';
-        } elseif (strlen($email) > 255) {
-            $errors['email'] = 'L\'email ne peut pas dépasser 255 caractères';
-        }
-
-        if (!empty($errors)) {
-            FlashHelper::withForm($errors, ['email' => $email]);
-            Flight::redirect('/forgot-password');
-            return;
-        }
-
-        // Générer le token
-        $token = $this->userModel->generateResetToken($email);
-
-        if ($token) {
-            // En développement, afficher le lien directement
-            $resetLink = Flight::request()->base . '/reset-password/' . $token;
-            FlashHelper::success('Lien de réinitialisation : ' . $resetLink);
-        } else {
-            // Pour la sécurité, ne pas révéler si l'email existe ou non
-            FlashHelper::success('Si cet email existe, un lien de réinitialisation a été envoyé.');
-        }
-
-        Flight::redirect('/login');
-    }
-
-    /**
-     * Formulaire réinitialisation mot de passe
-     */
-    public function resetPasswordForm(string $token)
-    {
-        if (!$this->userModel->validateResetToken($token)) {
-            FlashHelper::error('Ce lien de réinitialisation est invalide ou a expiré.');
-            Flight::redirect('/forgot-password');
-            return;
-        }
-
-        Flight::render('auth/reset_password', [
-            'token' => $token,
-            'errors' => FlashHelper::get('errors', []),
-            'error' => FlashHelper::get('error')
-        ]);
-    }
-
-    /**
-     * Traitement réinitialisation mot de passe
-     */
-    public function resetPassword(string $token)
-    {
-        $data = Flight::request()->data->getData();
-
-        // Validation CSRF
-        if (!\app\utils\CsrfHelper::validateToken($data['csrf_token'] ?? null)) {
-            FlashHelper::error('Erreur de sécurité. Veuillez réessayer.');
-            Flight::redirect('/reset-password/' . $token);
-            return;
-        }
-
-        $errors = [];
-
-        $password = is_string($data['password'] ?? null) ? $data['password'] : '';
-        $confirmation = is_string($data['password_confirm'] ?? null) ? $data['password_confirm'] : '';
-        if ($password === '') {
-            $errors['password'] = 'Le mot de passe est requis';
-        } elseif (strlen($password) < 8) {
-            $errors['password'] = 'Le mot de passe doit contenir au moins 8 caractères';
-        }
-
-        if ($confirmation === '') {
-            $errors['password_confirm'] = 'La confirmation du mot de passe est requise';
-        } elseif ($password !== $confirmation) {
-            $errors['password_confirm'] = 'Les mots de passe ne correspondent pas';
-        }
-
-        if (!empty($errors)) {
-            FlashHelper::set('errors', $errors);
-            Flight::redirect('/reset-password/' . $token);
-            return;
-        }
-
-        if ($this->userModel->resetPassword($token, $data['password'])) {
-            FlashHelper::success('Mot de passe réinitialisé avec succès. Vous pouvez maintenant vous connecter.');
-            Flight::redirect('/login');
-        } else {
-            FlashHelper::error('Ce lien de réinitialisation est invalide ou a expiré.');
-            Flight::redirect('/forgot-password');
-        }
     }
 
     /**

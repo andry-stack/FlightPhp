@@ -9,6 +9,7 @@ use app\controllers\DashboardController;
 use app\controllers\ArticleController;
 use app\controllers\CategoryController;
 use app\controllers\ProfileController;
+use app\middlewares\VerifiedMiddleware;
 use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
 use app\middlewares\SecurityHeadersMiddleware;
@@ -50,11 +51,6 @@ $router->group('', function(Router $router) use ($app) {
 	$router->get('/login', [ AuthController::class, 'loginForm' ]);
 	$router->post('/login', [ AuthController::class, 'login' ]);
 	$router->get('/logout', [ AuthController::class, 'logout' ]);
-	$router->get('/forgot-password', [ AuthController::class, 'forgotPasswordForm' ]);
-	$router->post('/forgot-password', [ AuthController::class, 'forgotPassword' ]);
-	$router->get('/reset-password/@token', [ AuthController::class, 'resetPasswordForm' ]);
-	$router->post('/reset-password/@token', [ AuthController::class, 'resetPassword' ]);
-
 	// Routes clients
 	$router->group('/customers', function(Router $router) {
 		$router->get('', [ CustomerController::class, 'index' ]);
@@ -75,9 +71,12 @@ $router->group('', function(Router $router) use ($app) {
 	$router->group('/orders', function(Router $router) {
 		$router->get('', [ OrderController::class, 'index' ]);
 		$router->get('/create', [ OrderController::class, 'createForm' ]);
-		$router->post('/create', [ OrderController::class, 'create' ]);
 		$router->get('/@id:[0-9]+', [ OrderController::class, 'show' ]);
 	}, [ AuthMiddleware::class, new RoleMiddleware($app, ['user', 'manager', 'admin']) ]);
+
+	$router->group('/orders', function(Router $router) {
+		$router->post('/create', [ OrderController::class, 'create' ]);
+	}, [ AuthMiddleware::class, new RoleMiddleware($app, ['user', 'manager', 'admin']), VerifiedMiddleware::class ]);
 
 	$router->group('/orders', function(Router $router) {
 		$router->post('/@id:[0-9]+/cancel', [ OrderController::class, 'cancel' ]);
@@ -92,9 +91,12 @@ $router->group('', function(Router $router) use ($app) {
 	// Route profil (B - Ranton1704)
 	$router->group('/profile', function(Router $router) {
 		$router->get('', [ ProfileController::class, 'index' ]);
+	}, [ AuthMiddleware::class, new RoleMiddleware($app, ['user', 'manager', 'admin']) ]);
+
+	$router->group('/profile', function(Router $router) {
 		$router->post('/update', [ ProfileController::class, 'updateProfile' ]);
 		$router->post('/change-password', [ ProfileController::class, 'changePassword' ]);
-	}, [ AuthMiddleware::class, new RoleMiddleware($app, ['user', 'manager', 'admin']) ]);
+	}, [ AuthMiddleware::class, new RoleMiddleware($app, ['user', 'manager', 'admin']), VerifiedMiddleware::class ]);
 
 	$router->group('/admin/trash', function(Router $router) {
 		$router->get('', [ AdminController::class, 'trash' ]);

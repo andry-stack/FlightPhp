@@ -3,7 +3,10 @@
 namespace app\controllers;
 
 use app\models\UserModel;
+use app\models\EmailVerificationModel;
+use app\services\Mailer;
 use app\utils\FlashHelper;
+use app\utils\PublicUrl;
 use \Flight;
 
 /**
@@ -57,16 +60,38 @@ class ProfileController
             return;
         }
 
-        if (!$this->userModel->updateProfile($userId, $data['nom'], $data['email'])) {
+        $user = $this->userModel->find($userId);
+        if (!$user) {
+            FlashHelper::error('Votre session utilisateur est invalide. Veuillez vous reconnecter.');
+            Flight::redirect('/logout');
+            return;
+        }
+
+        $emailChanged = strcasecmp($data['email'], (string) $user['email']) !== 0;
+        if (!$this->userModel->updateProfile(
+            $userId,
+            $data['nom'],
+            $emailChanged ? $data['email'] : null
+        )) {
             FlashHelper::error('La mise à jour du profil a échoué. Vérifiez que le compte existe encore.');
             Flight::redirect('/profile');
             return;
         }
 
         $_SESSION['user_nom'] = $data['nom'];
-        $_SESSION['user_email'] = $data['email'];
         $_SESSION['user_name'] = trim(($_SESSION['user_prenom'] ?? '') . ' ' . $data['nom']);
-        FlashHelper::success('Vos informations ont été mises à jour.');
+        if ($emailChanged) {
+            $token = (new EmailVerificationModel())->createToken($userId, $data['email']);
+            $link = PublicUrl::forPath('/verifier-email/' . $token);
+            Mailer::send(
+                $data['email'],
+                'Confirmez votre nouvelle adresse e-mail',
+                "Pour confirmer le changement d’adresse, ouvrez ce lien (valable 24 heures) :\n" . $link
+            );
+            FlashHelper::success('Votre nom a été modifié. Confirmez votre nouvelle adresse depuis le lien envoyé pour terminer le changement.');
+        } else {
+            FlashHelper::success('Vos informations ont été mises à jour.');
+        }
         Flight::redirect('/profile');
     }
 
