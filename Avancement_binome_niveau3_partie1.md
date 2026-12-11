@@ -92,19 +92,24 @@ La connexion et la consultation restent autorisées. La création d'une commande
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table `AuditLog` ajoutée au schéma | [ ] | … | … |
-| Connexions échouées enregistrées | [ ] | … | … |
+| Table `AuditLog` ajoutée au schéma | [x] | 11/12/2026 | ETU 2 |
+| Connexions échouées enregistrées | [x] | 11/12/2026 | ETU 2 |
 | Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
 | Changements de rôle enregistrés | [ ] | … | … |
-| Écran `/admin/journal` réservé à l'administrateur | [ ] | … | … |
-| Liste paginée avec filtre par action, utilisateur et date | [ ] | … | … |
+| Écran `/admin/journal` réservé à l'administrateur | [x] | 11/12/2026 | ETU 2 |
+| Liste paginée avec filtre par action, utilisateur et date | [x] | 11/12/2026 | ETU 2 |
 | Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
 
 **Liste des actions journalisées et justification de chacune :**
 
 | Action | Raison de la journaliser |
 |---|---|
-| … | … |
+| login_failed | Repérer les tentatives de force brute |
+| password_reset | Savoir quand un mot de passe a changé (compte peut-être compromis) |
+| email_changed | Un changement d'adresse peut servir à voler un compte |
+| soft_delete / hard_delete | Retrouver qui a supprimé quoi et quand |
+| role_changed | Une élévation de droits non prévue est un incident grave |
+| order_status_changed | Traçabilité des opérations commerciales |
 
 ---
 
@@ -112,16 +117,20 @@ La connexion et la consultation restent autorisées. La création d'une commande
 
 | Fonction | Fait | Date | Réalisé par (ETU 1, ETU 2 ou les deux) |
 |---|---|---|---|
-| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [ ] | … | … |
-| Enregistrement automatique à chaque changement de statut | [ ] | … | … |
-| Affichage chronologique dans le détail d'une commande | [ ] | … | … |
-| Transitions de statut autorisées définies et contrôlées côté serveur | [ ] | … | … |
+| Table d'historique (commande, ancien statut, nouveau statut, utilisateur, date) | [x] | 11/12/2026 | ETU 2 |
+| Enregistrement automatique à chaque changement de statut | [x] | 11/12/2026 | ETU 2 |
+| Affichage chronologique dans le détail d'une commande | [x] | 11/12/2026 | ETU 2 |
+| Transitions de statut autorisées définies et contrôlées côté serveur | [x] | 11/12/2026 | ETU 2 |
 
-**Transitions autorisées (à compléter) :**
+**Transitions autorisées :**
 
 | Statut de départ | Statuts possibles ensuite | Rôle autorisé |
 |---|---|---|
-| … | … | … |
+| en_attente | validee, annulee | admin, manager |
+| validee | en_preparation, annulee | admin, manager |
+| en_preparation | livree | admin, manager |
+| livree | aucun (état final) | - |
+| annulee | aucun (état final) | - |
 
 ---
 

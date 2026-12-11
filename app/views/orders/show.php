@@ -153,6 +153,51 @@
                 <p style="color: #4CAF50; font-size: 22px;">Total TTC : <?= number_format($order['total_ttc'], 2, ',', ' ') ?> €</p>
             </div>
         </div>
+        
+        <?php if (!empty($status_history)): ?>
+        <div class="card">
+            <h2>Historique des statuts</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Ancien statut</th>
+                        <th>Nouveau statut</th>
+                        <th>Modifié par</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($status_history as $entry): ?>
+                        <tr>
+                            <td><?= date('d/m/Y H:i', strtotime($entry['changed_at'])) ?></td>
+                            <td>
+                                <?php
+                                $statusLabels = [
+                                    'en_attente' => 'En attente',
+                                    'validee' => 'Validée',
+                                    'en_preparation' => 'En préparation',
+                                    'livree' => 'Livrée',
+                                    'annulee' => 'Annulée',
+                                    'en_cours' => 'En cours',
+                                    'payee' => 'Payée'
+                                ];
+                                echo htmlspecialchars($statusLabels[$entry['old_status']] ?? $entry['old_status'] ?? '-');
+                                ?>
+                            </td>
+                            <td>
+                                <span class="status status-<?= $entry['new_status'] ?>">
+                                    <?= htmlspecialchars($statusLabels[$entry['new_status']] ?? $entry['new_status']) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars(($entry['user_prenom'] ?? '') . ' ' . ($entry['user_nom'] ?? '')) ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php endif; ?>
     </div>
 <?php require __DIR__ . '/../partials/page-end.php'; ?>
 </body>

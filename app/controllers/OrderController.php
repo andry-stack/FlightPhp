@@ -143,8 +143,13 @@ class OrderController
             Flight::halt(403, 'Accès non autorisé');
         }
 
+        // Récupérer l'historique des changements de statut
+        $historyModel = new \app\models\OrderStatusHistory();
+        $statusHistory = $historyModel->getOrderHistory($id);
+
         Flight::render('orders/show', [
             'order' => $order,
+            'status_history' => $statusHistory,
             'return_to' => NavigationHelper::sanitizeReturnTo(Flight::request()->query['return_to'] ?? null, '/orders')
         ]);
     }

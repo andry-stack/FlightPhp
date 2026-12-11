@@ -168,13 +168,52 @@ class OrderModel extends Model
     }
 
     /**
-     * Met à jour le statut d'une commande
+     * Met à jour le statut d'une commande avec contrôle de transition et historique
      */
-    public function updateStatus(int $id, string $status): bool
+    public function updateStatus(int $id, string $status, string $userRole, int $userId): bool
     {
-        $sql = "UPDATE {$this->table} SET statut = ? WHERE {$this->primaryKey} = ?";
-        $statement = $this->db->runQuery($sql, [$status, $id]);
-        return $statement->rowCount() > 0;
+        $this->db->beginTransaction();
+
+        try {
+            // Récupérer le statut actuel
+            $order = $this->fetchOne(
+                "SELECT statut FROM {$this->table} WHERE id = ? AND deleted_at IS NULL",
+                [$id]
+            );
+
+            if ($order === null) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $oldStatus = $order['statut'];
+
+            // Vérifier si la transition est autorisée
+            if (!\app\models\OrderStatusHistory::canTransition($oldStatus, $status, $userRole)) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            // Mettre à jour le statut
+            $sql = "UPDATE {$this->table} SET statut = ? WHERE {$this->primaryKey} = ?";
+            $statement = $this->db->runQuery($sql, [$status, $id]);
+
+            if ($statement->rowCount() === 0) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            // Enregistrer dans l'historique
+            $historyModel = new \app\models\OrderStatusHistory();
+            $historyModel->recordTransition($id, $oldStatus, $status, $userId);
+
+            $this->db->commit();
+            return true;
+
+        } catch (\Exception $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     /**

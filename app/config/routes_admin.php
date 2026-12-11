@@ -5,12 +5,16 @@
  * Géré par : andry-stack (ETU 4371)
  */
 
+use app\controllers\AdminJournalController;
+use app\middlewares\AuthMiddleware;
+use app\middlewares\RoleMiddleware;
+use flight\Engine;
+use flight\net\Router;
+
+/** @var Router $router */
+/** @var Engine $app */
 
 // Journal d'audit (réservé à l'administrateur)
-Flight::route('GET /admin/journal', function() {
-    // TODO: AdminJournalController::index()
-});
-
-Flight::route('GET /admin/journal/export', function() {
-    // TODO: AdminJournalController::export() (optionnel)
-});
+$router->group('/admin/journal', function(Router $router) {
+    $router->get('', [ AdminJournalController::class, 'index' ]);
+}, [ AuthMiddleware::class, new RoleMiddleware($app, ['admin']) ]);
