@@ -211,6 +211,8 @@ class CategoryController
 
         try {
             $this->categoryModel->delete($id);
+            \app\services\AuditLogger::log('soft_delete', $_SESSION['user_id'] ?? null, 'categories', (int) $id);
+
             FlashHelper::success('Catégorie supprimée avec succès');
             Flight::redirect($returnTo);
         } catch (\PDOException $e) {

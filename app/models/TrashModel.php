@@ -46,6 +46,33 @@ class TrashModel extends Model
         return $entries;
     }
 
+    public function getDeletedEntry(string $entity, int $id): ?array
+    {
+        if ($id < 1 || !isset(self::ENTITIES[$entity])) {
+            return null;
+        }
+
+        $definition = self::ENTITIES[$entity];
+        $table = $definition['table'];
+        $row = $this->db->fetchOne(
+            "SELECT id, {$definition['label']} AS label
+             FROM {$table}
+             WHERE id = ? AND deleted_at IS NOT NULL",
+            [$id]
+        );
+
+        if (!$row) {
+            return null;
+        }
+
+        return [
+            'entity' => $entity,
+            'entity_name' => $definition['name'],
+            'id' => (int) $row['id'],
+            'label' => trim((string) $row['label'])
+        ];
+    }
+
     public function forceDelete(string $entity, int $id): bool
     {
         if ($id < 1 || !isset(self::ENTITIES[$entity])) {

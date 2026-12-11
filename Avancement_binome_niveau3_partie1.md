@@ -94,11 +94,11 @@ La connexion et la consultation restent autorisées. La création d'une commande
 |---|---|---|---|
 | Table `AuditLog` ajoutée au schéma | [x] | 11/12/2026 | ETU 2 |
 | Connexions échouées enregistrées | [x] | 11/12/2026 | ETU 2 |
-| Suppressions (logiques et définitives) enregistrées | [ ] | … | … |
-| Changements de rôle enregistrés | [ ] | … | … |
+| Suppressions (logiques et définitives) enregistrées | [x] | 11/12/2026 | ETU 2 |
+| Changements de rôle enregistrés | [x] | 11/12/2026 | ETU 2 |
 | Écran `/admin/journal` réservé à l'administrateur | [x] | 11/12/2026 | ETU 2 |
 | Liste paginée avec filtre par action, utilisateur et date | [x] | 11/12/2026 | ETU 2 |
-| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [ ] | … | … |
+| Aucune donnée sensible écrite dans le journal (mots de passe, jetons) | [x] | 11/12/2026 | ETU 2 |
 
 **Liste des actions journalisées et justification de chacune :**
 
