@@ -14,6 +14,8 @@
         <?php endif; ?>
     </div>
 </header>
+<?php require __DIR__ . '/lang_switcher.php'; ?>
+<?php require __DIR__ . '/network_status.php'; ?>
 <main class="page-shell">
 <?php $flashSuccess = \app\utils\FlashHelper::get('success'); $flashError = \app\utils\FlashHelper::get('error'); ?>
 <?php if ($flashSuccess): ?><div class="alert alert-success" role="status">✓ <?= htmlspecialchars($flashSuccess) ?></div><?php endif; ?>

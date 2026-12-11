@@ -44,6 +44,8 @@ CREATE TABLE articles (
     prix_vente DECIMAL(10,2) NOT NULL CHECK (prix_vente >= 0),
     stock INTEGER NOT NULL DEFAULT 0 CHECK (stock >= 0),
     stock_min INTEGER NOT NULL DEFAULT 5 CHECK (stock_min >= 0),
+    -- Seuil du niveau 3; stock_min reste présent pour les vues et modèles actuels.
+    stock_threshold INTEGER NOT NULL DEFAULT 5 CHECK (stock_threshold >= 0),
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     deleted_at DATETIME NULL,
@@ -198,6 +200,26 @@ CREATE TABLE rate_limits (
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Préférences persistantes propres à chaque utilisateur
+CREATE TABLE user_preferences (
+    user_id INTEGER PRIMARY KEY,
+    locale TEXT NOT NULL DEFAULT 'fr' CHECK (locale IN ('fr', 'mg')),
+    notifications_enabled INTEGER NOT NULL DEFAULT 1 CHECK (notifications_enabled IN (0, 1)),
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Clés d'idempotence pour reconnaître les requêtes de création déjà traitées
+CREATE TABLE idempotency_keys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    "key" TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL,
+    entity TEXT NOT NULL,
+    entity_id INTEGER NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 -- Index pour les tables niveau 3
 CREATE INDEX idx_password_resets_user ON password_resets(user_id);
 CREATE INDEX idx_password_resets_token ON password_resets(token_hash);
@@ -211,3 +233,5 @@ CREATE INDEX idx_order_status_history_order ON order_status_history(order_id);
 CREATE INDEX idx_order_status_history_user ON order_status_history(user_id);
 CREATE INDEX idx_rate_limits_key ON rate_limits(rate_key);
 CREATE INDEX idx_rate_limits_window ON rate_limits(window_start);
+CREATE INDEX idx_idempotency_keys_user ON idempotency_keys(user_id);
+CREATE INDEX idx_idempotency_keys_entity ON idempotency_keys(entity, entity_id);

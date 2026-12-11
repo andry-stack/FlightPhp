@@ -1,5 +1,6 @@
 </main>
 <footer class="site-footer">Gestion Quincaillerie · <?= date('Y') ?></footer>
+<script src="/js/network.js" defer></script>
 <script>
     document.addEventListener('input', function (event) {
         const field = event.target;

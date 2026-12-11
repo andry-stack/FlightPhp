@@ -145,3 +145,7 @@ require_once __DIR__ . '/routes_account.php';
 
 // Routes pour l'administration et la traçabilité (géré par andry-stack)
 require_once __DIR__ . '/routes_admin.php';
+
+// Routes séparées pour les préférences et la corbeille (niveau 3, partie 2)
+require_once __DIR__ . '/routes_prefs.php';
+require_once __DIR__ . '/routes_trash.php';
