@@ -13,8 +13,9 @@
 
 | Partie | Intitulé | Statut | Temps passé (min) | Commit (hash court) |
 |--------|----------|--------|-------------------|---------------------|
-| 0 | Préparation | À faire | | |
-| 1 | Isoler le modèle | À faire | | |
+| 0 | Préparation | Fait | 5 | v0 |
+| 1 | Isoler le modèle | Fait (déjà existant) | 5 | v0 |
+| Socle 0 | Base commune (contrats, fichiers vides, routes) | Fait | 20 | À faire |
 | 2 | Première route API v1 | À faire | | |
 | 3 | Codes HTTP et erreurs JSON | À faire | | |
 | 4 | POST, PUT, DELETE | À faire | | |
