@@ -121,12 +121,6 @@ Sunset: Sun, 31 Dec 2026 23:59:59 GMT
 Link: </api/v2/commandes>; rel="successor-version"
 ```
 
-### Partie 8 — En-têtes de dépréciation sur la v1
-
-```
-(commande + en-têtes reçus)
-```
-
 ---
 
 ## 3. Exercice de la partie 6 : classement des changements
