@@ -144,15 +144,15 @@ L'API renvoie un tableau vide `[]`. C'est du JSON valide.
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
-…
+Parce que la v2 utilise le même modèle OrderModel qui contient les méthodes SQL (lister, compter, trouver, creer, modifier, supprimer). Les deux versions partagent les mêmes requêtes SQL, seule la présentation des données diffère via les présentateurs.
 
 **Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?**
 
-…
+Il faut modifier uniquement la méthode valider() dans OrderModel. Un seul fichier est concerné car la validation est centralisée dans le modèle.
 
 **Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?**
 
-…
+L'ajout du paramètre facultatif ?statut= pour filtrer les commandes aurait pu être ajouté à la v1 sans la casser, car les clients qui n'utilisent pas ce paramètre reçoivent la même réponse par défaut. On ne l'a pas fait parce que ce changement a été inclus dans la v2 pour encourager la migration vers la nouvelle version plus structurée.
 
 ---
 
