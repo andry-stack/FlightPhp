@@ -5,8 +5,8 @@ echo "=== Test 1 : Liste des commandes ==="
 curl -s -i "$BASE/commandes"
 echo ""
 
-echo "=== Test 2 : Lecture d'une commande (id=1) ==="
-curl -s -i "$BASE/commandes/1"
+echo "=== Test 2 : Lecture d'une commande (id=2) ==="
+curl -s -i "$BASE/commandes/2"
 echo ""
 
 echo "=== Test 3 : Commande inexistante (404) ==="

@@ -4,6 +4,7 @@ namespace app\api\v2;
 
 use app\api\Reponse;
 use app\models\OrderModel;
+use app\api\v2\CommandePresenterV2;
 
 class CommandeControllerV2
 {
@@ -12,9 +13,9 @@ class CommandeControllerV2
         $model = new OrderModel();
 
         // Récupérer les paramètres de requête
-        $page = (int) (Flight::request()->query['page'] ?? 1);
-        $limite = (int) (Flight::request()->query['limite'] ?? 10);
-        $statut = Flight::request()->query['statut'] ?? null;
+        $page = (int) (\Flight::request()->query['page'] ?? 1);
+        $limite = (int) (\Flight::request()->query['limite'] ?? 10);
+        $statut = \Flight::request()->query['statut'] ?? null;
 
         // Validation des bornes
         if ($page < 1) {
@@ -32,6 +33,17 @@ class CommandeControllerV2
         // Récupérer les données
         $commandes = $model->lister($statut, $limite, $decalage);
         $total = $model->compter($statut);
+
+        // Convertir les Collections en tableaux et nettoyer les index numériques
+        $commandes = array_map(function($item) {
+            if ($item instanceof \flight\util\Collection) {
+                $data = $item->getData();
+                return array_filter($data, function($key) {
+                    return !is_numeric($key);
+                }, ARRAY_FILTER_USE_KEY);
+            }
+            return $item;
+        }, $commandes);
 
         // Appliquer le présentateur
         $data = array_map([CommandePresenterV2::class, 'presenter'], $commandes);
@@ -57,6 +69,13 @@ class CommandeControllerV2
             return;
         }
 
+        if ($commande instanceof \flight\util\Collection) {
+            $commande = $commande->getData();
+        }
+        // Nettoyer les index numériques
+        $commande = array_filter($commande, function($key) {
+            return !is_numeric($key);
+        }, ARRAY_FILTER_USE_KEY);
         $data = CommandePresenterV2::presenter($commande);
         Reponse::ok($data);
     }
@@ -66,7 +85,7 @@ class CommandeControllerV2
         $model = new OrderModel();
 
         // Lire le corps JSON
-        $body = Flight::request()->getBody();
+        $body = \Flight::request()->getBody();
         $data = json_decode($body, true);
 
         if ($data === null) {
@@ -86,10 +105,17 @@ class CommandeControllerV2
 
         // Récupérer la commande créée
         $commande = $model->trouver($id);
+        if ($commande instanceof \flight\util\Collection) {
+            $commande = $commande->getData();
+        }
+        // Nettoyer les index numériques
+        $commande = array_filter($commande, function($key) {
+            return !is_numeric($key);
+        }, ARRAY_FILTER_USE_KEY);
         $data = CommandePresenterV2::presenter($commande);
 
         Reponse::ok($data, 201);
-        Flight::header('Location', '/api/v2/commandes/' . $id);
+        \Flight::response()->header('Location', '/api/v2/commandes/' . $id);
     }
 
     public static function modifier(int $id): void
@@ -104,7 +130,7 @@ class CommandeControllerV2
         }
 
         // Lire le corps JSON
-        $body = Flight::request()->getBody();
+        $body = \Flight::request()->getBody();
         $data = json_decode($body, true);
 
         if ($data === null) {
@@ -161,7 +187,7 @@ class CommandeControllerV2
      */
     private static function erreurValidation(string $message, array $champs, int $code = 400): void
     {
-        Flight::json([
+        \Flight::json([
             'erreur' => [
                 'code' => $code === 404 ? 'NOT_FOUND' : 'VALIDATION',
                 'message' => $message,
