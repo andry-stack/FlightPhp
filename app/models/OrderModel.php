@@ -375,8 +375,84 @@ class OrderModel extends Model
      */
     public function belongsToUser(int $orderId, int $userId): bool
     {
-        $sql = "SELECT COUNT(*) FROM {$this->table} 
+        $sql = "SELECT COUNT(*) FROM {$this->table}
                 WHERE id = ? AND utilisateur_id = ? AND deleted_at IS NULL";
         return $this->db->fetchField($sql, [$orderId, $userId]) > 0;
+    }
+
+    // Signatures finales pour l'API (socle 0)
+    public function lister(?string $statut = null, ?int $limite = null, int $decalage = 0): array
+    {
+        $where = ['c.deleted_at IS NULL'];
+        $params = [];
+
+        if ($statut !== null) {
+            $where[] = 'c.statut = ?';
+            $params[] = $statut;
+        }
+
+        $sql = "SELECT c.* FROM {$this->table} c WHERE " . implode(' AND ', $where) . " ORDER BY c.id DESC";
+        if ($limite !== null) {
+            $sql .= " LIMIT ? OFFSET ?";
+            $params[] = $limite;
+            $params[] = $decalage;
+        }
+
+        return $this->db->fetchAll($sql, $params);
+    }
+
+    public function compter(?string $statut = null): int
+    {
+        return count($this->lister($statut));
+    }
+
+    public function trouver(int $id): ?array
+    {
+        return $this->fetchOne("SELECT * FROM {$this->table} WHERE id = ? AND deleted_at IS NULL", [$id]);
+    }
+
+    public function creer(array $data): int
+    {
+        $sql = "INSERT INTO {$this->table} (client_id, utilisateur_id, total_ht, total_tva, total_ttc, statut) VALUES (?, ?, ?, ?, ?, ?)";
+        $this->db->runQuery($sql, [
+            $data['client_id'],
+            $data['utilisateur_id'],
+            $data['total_ht'] ?? 0,
+            $data['total_tva'] ?? 0,
+            $data['total_ttc'] ?? 0,
+            $data['statut'] ?? 'en_cours'
+        ]);
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function modifier(int $id, array $data): bool
+    {
+        $set = [];
+        $params = [];
+        foreach ($data as $key => $value) {
+            if ($key !== 'id') {
+                $set[] = "$key = ?";
+                $params[] = $value;
+            }
+        }
+        if (empty($set)) {
+            return false;
+        }
+        $params[] = $id;
+        $sql = "UPDATE {$this->table} SET " . implode(', ', $set) . " WHERE id = ? AND deleted_at IS NULL";
+        $statement = $this->db->runQuery($sql, $params);
+        return $statement->rowCount() > 0;
+    }
+
+    public function supprimer(int $id): bool
+    {
+        $sql = "UPDATE {$this->table} SET deleted_at = datetime('now') WHERE id = ? AND deleted_at IS NULL";
+        $statement = $this->db->runQuery($sql, [$id]);
+        return $statement->rowCount() > 0;
+    }
+
+    public function valider(array $data): array
+    {
+        return [];
     }
 }
