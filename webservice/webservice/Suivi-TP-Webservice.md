@@ -1,7 +1,7 @@
 # Suivi — TP Webservices REST avec versions
 
 **Binôme** : Ranton1704 / andry-stack
-**Classe / promotion** : L3-S5
+**Classe / promotion** : L3-S5/P18A
 **Dépôt Git** : https://github.com/andry-stack/FlightPhp
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
