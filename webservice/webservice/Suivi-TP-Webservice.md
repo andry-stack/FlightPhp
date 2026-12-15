@@ -146,7 +146,7 @@ Link: </api/v2/commandes>; rel="successor-version"
 
 **Partie 2 — Que renvoie l'API quand la table est vide ? Est-ce du JSON valide ?**
 
-…
+L'API renvoie un tableau vide `[]`. C'est du JSON valide.
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
