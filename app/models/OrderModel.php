@@ -11,6 +11,9 @@ class OrderModel extends Model
     protected string $table = 'commandes';
     protected bool $softDelete = true;
 
+    // Liste des statuts autorisés pour validation
+    public const STATUTS_AUTORISES = ['en_attente', 'en_cours', 'payee', 'annulee'];
+
     /**
      * Récupère les commandes avec pagination
      */
@@ -403,7 +406,16 @@ class OrderModel extends Model
 
     public function compter(?string $statut = null): int
     {
-        return count($this->lister($statut));
+        $where = ['deleted_at IS NULL'];
+        $params = [];
+
+        if ($statut !== null) {
+            $where[] = 'statut = ?';
+            $params[] = $statut;
+        }
+
+        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE " . implode(' AND ', $where);
+        return (int) $this->db->fetchField($sql, $params);
     }
 
     public function trouver(int $id): ?array
@@ -453,6 +465,34 @@ class OrderModel extends Model
 
     public function valider(array $data): array
     {
-        return [];
+        $erreurs = [];
+
+        // client_id obligatoire
+        if (!isset($data['client_id']) || $data['client_id'] === '' || $data['client_id'] === null) {
+            $erreurs['client_id'] = 'client : obligatoire';
+        }
+
+        // montant (total_ht) : entier positif
+        if (isset($data['total_ht'])) {
+            if (!is_numeric($data['total_ht']) || $data['total_ht'] < 0) {
+                $erreurs['total_ht'] = 'total_ht : entier positif attendu';
+            }
+        }
+
+        // statut : doit être dans la liste autorisée
+        if (isset($data['statut']) && $data['statut'] !== '') {
+            if (!in_array($data['statut'], self::STATUTS_AUTORISES, true)) {
+                $erreurs['statut'] = 'statut : valeur non autorisée (' . implode(', ', self::STATUTS_AUTORISES) . ')';
+            }
+        }
+
+        // date_commande : format AAAA-MM-JJ
+        if (isset($data['date_commande']) && $data['date_commande'] !== '') {
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['date_commande'])) {
+                $erreurs['date_commande'] = 'date_commande : format AAAA-MM-JJ attendu';
+            }
+        }
+
+        return $erreurs;
     }
 }
