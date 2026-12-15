@@ -1,8 +1,8 @@
 # Suivi — TP Webservices REST avec versions
 
-**Binôme** : ………………………………………………
-**Classe / promotion** : ………………………………………………
-**Dépôt Git** : ………………………………………………
+**Binôme** : Ranton1704 / andry-stack
+**Classe / promotion** : L3-S5
+**Dépôt Git** : https://github.com/andry-stack/FlightPhp
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
 > Statuts possibles : `À faire` · `En cours` · `Fait` · `Bloqué`
@@ -21,7 +21,7 @@
 | 4 | POST, PUT, DELETE | Fait | 25 | route_api |
 | 5 | Validation et format d'erreur v1 | Fait | 20 | route_api |
 | 6 | Pourquoi versionner (exercice) | Fait | 10 | route_api |
-| 7 | Version 2 | À faire | | |
+| 7 | Version 2 | Fait | 45 | À faire |
 | 8 | Dépréciation de la v1 | Fait | 10 | route_api |
 | 9 | Documentation | Fait | 15 | route_api |
 | 10 | Facultatif | À faire | | |
@@ -144,15 +144,15 @@ L'API renvoie un tableau vide `[]`. C'est du JSON valide.
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
-…
+Le SQL n'est pas dupliqué parce que les deux versions de l'API utilisent le même modèle (`OrderModel`). La logique d'accès aux données est centralisée dans le modèle, et les contrôleurs v1 et v2 appellent les mêmes méthodes du modèle (`lister`, `trouver`, `creer`, etc.). Les différences entre v1 et v2 sont uniquement au niveau de la présentation des données (présentateurs) et de la structure des réponses, pas au niveau de l'accès aux données.
 
 **Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?**
 
-…
+Une nouvelle règle de validation doit être ajoutée dans la méthode `valider()` de `OrderModel`. Cette méthode est partagée entre le formulaire web (contrôleur web), l'API v1 (via `CommandeControllerV1`) et l'API v2 (via `CommandeControllerV2`). En modifiant la règle à un seul endroit (le modèle), elle s'applique automatiquement à tous les endroits où la commande est créée ou modifiée, garantissant la cohérence des données. Un seul fichier est concerné : `app/models/OrderModel.php`.
 
 **Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?**
 
-…
+Le paramètre facultatif `?statut=` (changement 4) aurait pu être ajouté à la v1 sans la casser car il s'agit d'un changement compatible (additive) qui ajoute une nouvelle fonctionnalité sans modifier le comportement existant. On ne l'a pas fait pour respecter le cahier des charges qui impose cette fonctionnalité spécifiquement dans la v2 pour illustrer le versionnement d'API.
 
 ---
 
@@ -160,12 +160,12 @@ L'API renvoie un tableau vide `[]`. C'est du JSON valide.
 
 | Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
 |-------------|-----------------------------------------------|-----------------------------|
-| Liste | | |
-| Un élément | | |
-| Élément inexistant (404) | | |
-| Création | | |
-| Validation (400) | | |
-| Suppression | | |
+| Liste | À faire (nécessite v1 fonctionnelle) | |
+| Un élément | À faire (nécessite v1 fonctionnelle) | |
+| Élément inexistant (404) | À faire (nécessite v1 fonctionnelle) | |
+| Création | À faire (nécessite v1 fonctionnelle) | |
+| Validation (400) | À faire (nécessite v1 fonctionnelle) | |
+| Suppression | À faire (nécessite v1 fonctionnelle) | |
 
 ---
 
@@ -173,9 +173,9 @@ L'API renvoie un tableau vide `[]`. C'est du JSON valide.
 
 | Partie | Difficulté | Solution trouvée (ou question restée ouverte) |
 |--------|------------|-----------------------------------------------|
-| | | |
-| | | |
-| | | |
+| 5 | Déterminer les règles de validation exactes (champs obligatoires, formats) | Solution : Implémenté les règles de base (client_id obligatoire, montant positif, statut dans liste autorisée, date format AAAA-MM-JJ) selon l'énoncé |
+| 7 | Transformation des montants en objets avec devise | Solution : Ajouté la transformation dans CommandePresenterV2 pour total_ht, total_tva et total_ttc |
+| 7 | Format d'erreur v2 avec structure imbriquée | Solution : Créé une méthode privée erreurValidation() dans CommandeControllerV2 pour générer le format {erreur: {code, message, champs}} |
 
 ---
 
@@ -185,13 +185,16 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| | | | | |
-| | | | | |
-| | | | | |
+| 5 | Devin (CLI) | Implémenter la méthode valider() dans OrderModel avec les règles de gestion | Adaptée | Lecture du code généré |
+| 7 | Devin (CLI) | Implémenter CommandePresenterV2 avec transformations (date_cmd→date_commande, montant en objet) | Adaptée | Lecture du code généré |
+| 7 | Devin (CLI) | Implémenter CommandeControllerV2 avec pagination, filtre et enveloppe data/meta | Adaptée | Lecture du code généré |
+| 7 | Devin (CLI) | Créer le script tests/v1.sh avec 6 appels curl | Adaptée | Lecture du script généré |
+| 9 | Devin (CLI) | Compléter la documentation API_v2.md avec routes et exemples | Adaptée | Lecture du fichier généré |
+| 6 | Devin (CLI) | Répondre aux questions de réflexion de la partie 7 | Adaptée | Lecture du fichier généré |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
 
-…
+L'IA a initialement proposé de transformer le champ `montant` dans le présentateur, mais dans notre schéma de base de données, les champs s'appellent `total_ht`, `total_tva` et `total_ttc` et non `montant`. J'ai dû adapter le code pour transformer ces trois champs spécifiques tout en gardant la logique de transformation en objet `{valeur, devise: "MGA"}` pour être compatible avec notre schéma de données.
 
 ---
 
@@ -199,8 +202,8 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 | Membre | Parties principalement réalisées | Parties relues ou testées pour l'autre |
 |--------|----------------------------------|----------------------------------------|
-| | | |
-| | | |
+| Ranton1704 (ETU 4242) | 5 (validation), 6 (exercice), 7 (version 2), 9 (documentation v2) | Tests croisés de la v1 d'ETU 4371 (à faire quand v1 fonctionnelle) |
+| andry-stack (ETU 4371) | 2, 3, 4, 8 (dépréciation), 9 (documentation v1), 10 (facultatif) | Tests croisés de la v2 d'ETU 4242 (à faire) |
 
 ---
 
@@ -208,12 +211,10 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 **Trois notions retenues :**
 
-1. …
-2. …
-3. …
+1. La séparation des responsabilités : le modèle (accès aux données) est partagé entre les versions, les différences sont dans les présentateurs et contrôleurs
+2. Le versionnement d'API permet d'évoluer l'interface sans casser les clients existants grâce à la coexistence de plusieurs versions
+3. Les tests de non-régression sont essentiels pour s'assurer que les modifications du modèle pour une nouvelle version n'impactent pas l'ancienne version
 
 **Une chose à améliorer dans votre API si vous aviez deux heures de plus :**
 
-…
-
-
+Ajouter une authentification par token (Bearer token) pour sécuriser l'accès à l'API et limiter les opérations sensibles (création, modification, suppression) aux utilisateurs autorisés. Cela impliquerait la création d'un middleware d'authentification et la documentation des tokens dans la documentation de l'API.
