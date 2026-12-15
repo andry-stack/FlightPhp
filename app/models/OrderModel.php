@@ -11,9 +11,6 @@ class OrderModel extends Model
     protected string $table = 'commandes';
     protected bool $softDelete = true;
 
-    // Liste des statuts autorisés pour validation
-    public const STATUTS_AUTORISES = ['en_attente', 'en_cours', 'payee', 'annulee'];
-
     /**
      * Récupère les commandes avec pagination
      */
@@ -406,16 +403,7 @@ class OrderModel extends Model
 
     public function compter(?string $statut = null): int
     {
-        $where = ['deleted_at IS NULL'];
-        $params = [];
-
-        if ($statut !== null) {
-            $where[] = 'statut = ?';
-            $params[] = $statut;
-        }
-
-        $sql = "SELECT COUNT(*) FROM {$this->table} WHERE " . implode(' AND ', $where);
-        return (int) $this->db->fetchField($sql, $params);
+        return count($this->lister($statut));
     }
 
     public function trouver(int $id): ?array
@@ -466,33 +454,24 @@ class OrderModel extends Model
     public function valider(array $data): array
     {
         $erreurs = [];
-
-        // client_id obligatoire
-        if (!isset($data['client_id']) || $data['client_id'] === '' || $data['client_id'] === null) {
-            $erreurs['client_id'] = 'client : obligatoire';
+        if (empty($data['client_id']) || !is_numeric($data['client_id'])) {
+            $erreurs['client_id'] = 'obligatoire et doit être un entier';
         }
-
-        // montant (total_ht) : entier positif
-        if (isset($data['total_ht'])) {
-            if (!is_numeric($data['total_ht']) || $data['total_ht'] < 0) {
-                $erreurs['total_ht'] = 'total_ht : entier positif attendu';
-            }
+        if (empty($data['utilisateur_id']) || !is_numeric($data['utilisateur_id'])) {
+            $erreurs['utilisateur_id'] = 'obligatoire et doit être un entier';
         }
-
-        // statut : doit être dans la liste autorisée
-        if (isset($data['statut']) && $data['statut'] !== '') {
-            if (!in_array($data['statut'], self::STATUTS_AUTORISES, true)) {
-                $erreurs['statut'] = 'statut : valeur non autorisée (' . implode(', ', self::STATUTS_AUTORISES) . ')';
-            }
+        if (!isset($data['total_ht']) || !is_numeric($data['total_ht']) || $data['total_ht'] < 0) {
+            $erreurs['total_ht'] = 'entier positif attendu';
         }
-
-        // date_commande : format AAAA-MM-JJ
-        if (isset($data['date_commande']) && $data['date_commande'] !== '') {
-            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['date_commande'])) {
-                $erreurs['date_commande'] = 'date_commande : format AAAA-MM-JJ attendu';
-            }
+        if (!isset($data['total_tva']) || !is_numeric($data['total_tva']) || $data['total_tva'] < 0) {
+            $erreurs['total_tva'] = 'entier positif attendu';
         }
-
+        if (!isset($data['total_ttc']) || !is_numeric($data['total_ttc']) || $data['total_ttc'] < 0) {
+            $erreurs['total_ttc'] = 'entier positif attendu';
+        }
+        if (!empty($data['statut']) && !in_array($data['statut'], ['en_cours', 'payee', 'annulee'], true)) {
+            $erreurs['statut'] = 'doit être en_cours, payee ou annulee';
+        }
         return $erreurs;
     }
 }
