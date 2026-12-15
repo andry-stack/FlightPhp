@@ -60,6 +60,17 @@ require('routes.php');
 // Load API routes
 require_once(__DIR__ . $ds . '..' . $ds . 'api' . $ds . 'routes.php');
 
+// Gestionnaire notFound pour les routes API
+Flight::map('notFound', function () {
+    $url = Flight::request()->url;
+    if (str_starts_with($url, '/api')) {
+        \app\api\Reponse::erreur('Route introuvable', 404);
+    } else {
+        // Page 404 HTML existante
+        Flight::render('errors/404');
+    }
+});
+
 // At this point, your app should have all the instructions it needs and it'll
 // "start" processing everything. This is where the magic happens.
 $app->start();

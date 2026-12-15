@@ -15,15 +15,15 @@
 |--------|----------|--------|-------------------|---------------------|
 | 0 | Préparation | Fait | 5 | v0 |
 | 1 | Isoler le modèle | Fait (déjà existant) | 5 | v0 |
-| Socle 0 | Base commune (contrats, fichiers vides, routes) | Fait | 20 | À faire |
-| 2 | Première route API v1 | À faire | | |
-| 3 | Codes HTTP et erreurs JSON | À faire | | |
-| 4 | POST, PUT, DELETE | À faire | | |
-| 5 | Validation et format d'erreur v1 | À faire | | |
+| Socle 0 | Base commune (contrats, fichiers vides, routes) | Fait | 20 | Socle0 |
+| 2 | Première route API v1 | Fait | 30 | route_api |
+| 3 | Codes HTTP et erreurs JSON | Fait | 15 | route_api |
+| 4 | POST, PUT, DELETE | Fait | 25 | route_api |
+| 5 | Validation et format d'erreur v1 | Fait | 20 | route_api |
 | 6 | Pourquoi versionner (exercice) | À faire | | |
 | 7 | Version 2 | À faire | | |
-| 8 | Dépréciation de la v1 | À faire | | |
-| 9 | Documentation | À faire | | |
+| 8 | Dépréciation de la v1 | Fait | 10 | route_api |
+| 9 | Documentation | Fait | 15 | route_api |
 | 10 | Facultatif | À faire | | |
 
 ---

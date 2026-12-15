@@ -453,6 +453,25 @@ class OrderModel extends Model
 
     public function valider(array $data): array
     {
-        return [];
+        $erreurs = [];
+        if (empty($data['client_id']) || !is_numeric($data['client_id'])) {
+            $erreurs['client_id'] = 'obligatoire et doit être un entier';
+        }
+        if (empty($data['utilisateur_id']) || !is_numeric($data['utilisateur_id'])) {
+            $erreurs['utilisateur_id'] = 'obligatoire et doit être un entier';
+        }
+        if (!isset($data['total_ht']) || !is_numeric($data['total_ht']) || $data['total_ht'] < 0) {
+            $erreurs['total_ht'] = 'entier positif attendu';
+        }
+        if (!isset($data['total_tva']) || !is_numeric($data['total_tva']) || $data['total_tva'] < 0) {
+            $erreurs['total_tva'] = 'entier positif attendu';
+        }
+        if (!isset($data['total_ttc']) || !is_numeric($data['total_ttc']) || $data['total_ttc'] < 0) {
+            $erreurs['total_ttc'] = 'entier positif attendu';
+        }
+        if (!empty($data['statut']) && !in_array($data['statut'], ['en_cours', 'payee', 'annulee'], true)) {
+            $erreurs['statut'] = 'doit être en_cours, payee ou annulee';
+        }
+        return $erreurs;
     }
 }
