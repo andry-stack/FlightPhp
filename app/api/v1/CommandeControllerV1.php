@@ -35,13 +35,17 @@ class CommandeControllerV1
         try {
             $db = \Flight::db();
             $commande = $db->fetchRow("SELECT * FROM commandes WHERE id = ? AND deleted_at IS NULL", [$id]);
-            if ($commande === false || empty($commande)) {
-                Reponse::erreur('Commande introuvable', 404);
-                return;
-            }
             if ($commande instanceof \flight\util\Collection) {
                 $commande = $commande->getData();
             }
+            if (empty($commande)) {
+                Reponse::erreur('Commande introuvable', 404);
+                return;
+            }
+            // Nettoyer les index numériques
+            $commande = array_filter($commande, function($key) {
+                return !is_numeric($key);
+            }, ARRAY_FILTER_USE_KEY);
             $commandePresentee = CommandePresenterV1::presenter($commande);
             Reponse::ok($commandePresentee);
         } catch (\Exception $e) {

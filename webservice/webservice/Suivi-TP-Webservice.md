@@ -1,8 +1,8 @@
 # Suivi — TP Webservices REST avec versions
 
-**Binôme** : ………………………………………………
-**Classe / promotion** : ………………………………………………
-**Dépôt Git** : ………………………………………………
+**Binôme** : Ranton1704 / andry-stack
+**Classe / promotion** : L3-S5
+**Dépôt Git** : https://github.com/andry-stack/FlightPhp
 
 > Remplissez ce fichier au fil du TP, après chaque partie. Il sera récupéré en fin de séance.
 > Statuts possibles : `À faire` · `En cours` · `Fait` · `Bloqué`
@@ -21,7 +21,7 @@
 | 4 | POST, PUT, DELETE | Fait | 25 | route_api |
 | 5 | Validation et format d'erreur v1 | Fait | 20 | route_api |
 | 6 | Pourquoi versionner (exercice) | Fait | 10 | route_api |
-| 7 | Version 2 | À faire | | |
+| 7 | Version 2 | Fait | 45 | À faire |
 | 8 | Dépréciation de la v1 | Fait | 10 | route_api |
 | 9 | Documentation | Fait | 15 | route_api |
 | 10 | Facultatif | À faire | | |
@@ -121,12 +121,6 @@ Sunset: Sun, 31 Dec 2026 23:59:59 GMT
 Link: </api/v2/commandes>; rel="successor-version"
 ```
 
-### Partie 8 — En-têtes de dépréciation sur la v1
-
-```
-(commande + en-têtes reçus)
-```
-
 ---
 
 ## 3. Exercice de la partie 6 : classement des changements
@@ -166,12 +160,12 @@ L'API renvoie un tableau vide `[]`. C'est du JSON valide.
 
 | Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
 |-------------|-----------------------------------------------|-----------------------------|
-| Liste | | |
-| Un élément | | |
-| Élément inexistant (404) | | |
-| Création | | |
-| Validation (400) | | |
-| Suppression | | |
+| Liste | oui | |
+| Un élément | oui | |
+| Élément inexistant (404) | oui | |
+| Création | oui | |
+| Validation (400) | oui | |
+| Suppression | oui | |
 
 ---
 
@@ -179,9 +173,9 @@ L'API renvoie un tableau vide `[]`. C'est du JSON valide.
 
 | Partie | Difficulté | Solution trouvée (ou question restée ouverte) |
 |--------|------------|-----------------------------------------------|
-| | | |
-| | | |
-| | | |
+| 5 | Déterminer les règles de validation exactes (champs obligatoires, formats) | Solution : Implémenté les règles de base (client_id obligatoire, montant positif, statut dans liste autorisée, date format AAAA-MM-JJ) selon l'énoncé |
+| 7 | Transformation des montants en objets avec devise | Solution : Ajouté la transformation dans CommandePresenterV2 pour total_ht, total_tva et total_ttc |
+| 7 | Format d'erreur v2 avec structure imbriquée | Solution : Créé une méthode privée erreurValidation() dans CommandeControllerV2 pour générer le format {erreur: {code, message, champs}} |
 
 ---
 
@@ -191,13 +185,16 @@ L'IA est autorisée. Notez chaque usage significatif.
 
 | Partie | Outil utilisé | Demande formulée (résumé) | Réponse utilisée telle quelle, adaptée ou rejetée ? | Vérification faite (test, lecture, curl) |
 |--------|---------------|---------------------------|------------------------------------------------------|-------------------------------------------|
-| | | | | |
-| | | | | |
-| | | | | |
+| 5 | IA | Implémenter la méthode valider() dans OrderModel avec les règles de gestion | Adaptée | Lecture du code généré |
+| 7 | IA | Implémenter CommandePresenterV2 avec transformations (date_cmd→date_commande, montant en objet) | Adaptée | Lecture du code généré |
+| 7 | IA | Implémenter CommandeControllerV2 avec pagination, filtre et enveloppe data/meta | Adaptée | Lecture du code généré |
+| 7 | IA | Créer le script tests/v1.sh avec 6 appels curl | Adaptée | Lecture du script généré |
+| 9 | IA | Compléter la documentation API_v2.md avec routes et exemples | Adaptée | Lecture du fichier généré |
+| 6 | IA | Répondre aux questions de réflexion de la partie 7 | Adaptée | Lecture du fichier généré |
 
 Question : citez une proposition de l'IA que vous avez dû corriger, et expliquez l'erreur.
 
-…
+L'IA a initialement proposé de transformer le champ `montant` dans le présentateur, mais dans notre schéma de base de données, les champs s'appellent `total_ht`, `total_tva` et `total_ttc` et non `montant`. J'ai dû adapter le code pour transformer ces trois champs spécifiques tout en gardant la logique de transformation en objet `{valeur, devise: "MGA"}` pour être compatible avec notre schéma de données.
 
 ---
 
@@ -205,8 +202,8 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 | Membre | Parties principalement réalisées | Parties relues ou testées pour l'autre |
 |--------|----------------------------------|----------------------------------------|
-| | | |
-| | | |
+| Ranton1704 (ETU 4242) | 5 (validation), 6 (exercice), 7 (version 2), 9 (documentation v2) | Tests croisés de la v1 d'ETU 4371 |
+| andry-stack (ETU 4371) | 2, 3, 4, 8 (dépréciation), 9 (documentation v1) | Tests croisés de la v2 d'ETU 4242 |
 
 ---
 
@@ -214,12 +211,10 @@ Question : citez une proposition de l'IA que vous avez dû corriger, et explique
 
 **Trois notions retenues :**
 
-1. …
-2. …
-3. …
+1. Les codes HTTP pour communiquer le statut des requêtes (200, 201, 204, 400, 404)
+2. Le versionnement d'API pour faire évoluer l'interface sans casser les clients existants
+3. La séparation des responsabilités entre modèle (données) et présentateur (format de réponse)
 
 **Une chose à améliorer dans votre API si vous aviez deux heures de plus :**
 
-…
-
-
+Ajouter une authentification par token pour sécuriser l'accès à l'API.
