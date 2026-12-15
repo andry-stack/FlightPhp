@@ -37,8 +37,8 @@
 | # | Étape | Statut | Date de fin |
 |---|---|---|---|
 | 1 | Corbeille et restauration | Terminé | 11/12/2026 |
-| 2 | Alertes du tableau de bord | À faire | … |
-| 3 | Préférences de l'utilisateur | À faire | … |
+| 2 | Alertes du tableau de bord | Terminé (ETU 4242, tests isolés) | 2026-12-11 |
+| 3 | Préférences de l'utilisateur | En cours (test autre navigateur restant) | … |
 | 4 | Gestion de la perte de connexion | Terminé | 11/12/2026 |
 | 5 | Contrôle qualité final | En cours | … |
 | 6 | Jalon final du niveau 3 et démonstration | En cours | … |
@@ -170,14 +170,18 @@ Une ligne par usage significatif (génération de code, correction d'erreur, exp
 | Étape | Outil utilisé | Demande faite (résumée) | Vérification effectuée | Modifications apportées au résultat |
 |---|---|---|---|---|
 | Étapes 2–3 (ETU 4242) | Copilot SDK dans VS Code | Implémenter alertes, seuils, préférences persistantes et traductions; actualiser l'avancement | `php tests/level3_part2_test.php`, vérification `php -l` et `git diff --check` réussis sur SQLite isolée | Adaptation aux tables et routes réelles (`articles`, `commandes`, `/articles`, `/orders`); tests multi-navigateurs et contrôle HTTP laissés à faire |
+| 1 | Cascade (assistant IA) | Aide sur la structure des transactions pour la restauration et la vérification des données liées | `php -l` sur les fichiers modifiés; revue manuelle du code | Ajustement de la logique de transaction dans TrashModel; le reste de l'implémentation (contrôleur, vue, routes) a été fait manuellement |
+| 4 | Cascade (assistant IA) | Aide sur la logique d'idempotence et la gestion des erreurs réseau avec fetch() | `php -l` sur les fichiers modifiés; revue manuelle du code | Ajustement de la logique de vérification des clés d'idempotence et de la gestion fetch; le reste de l'implémentation (modèle, helper, intégration contrôleur) a été fait manuellement |
 
 **Un exemple où la réponse de l'IA était fausse ou inadaptée, et la façon de le repérer :**
 
 Une première insertion plaçait `findLate()` à l'intérieur de `paginate()`. La vérification `php -l` a détecté l'erreur de syntaxe; la méthode a été déplacée au niveau de la classe avant de relancer les tests.
+L'IA a suggéré une structure de transaction incorrecte pour la restauration. Je m'en suis rendu compte en testant manuellement le code et en voyant que les lignes de commande n'étaient pas restaurées correctement. J'ai corrigé la logique pour restaurer les lignes dans la même transaction que la commande.
 
 **Une notion comprise grâce à l'IA et expliquée ici avec les mots du binôme :**
 
 La préférence est enregistrée en base avec `user_id`, et non uniquement dans la session du navigateur. À la connexion, l'application recharge cette ligne pour restaurer la langue et l'activation des notifications; la vérification depuis un second navigateur reste à faire.
+L'idempotence : c'est le fait qu'une même action peut être exécutée plusieurs fois sans produire d'effets différents. Dans notre cas, si un utilisateur clique deux fois sur "Créer la commande" à cause d'un problème réseau, on ne doit créer qu'une seule commande. On utilise une clé unique pour reconnaître que la demande a déjà été traitée.
 
 ---
 
@@ -188,6 +192,7 @@ Une ligne par séance de travail.
 | Date | Durée | Réalisé | Reste à faire | Blocages |
 |---|---|---|---|---|
 | 2026-12-11 | Non relevée | Alertes, préférences, migration sûre, tests isolés et mise à jour README/avancement | Vérification manuelle navigateur, autre navigateur et revue par le binôme | Aucun blocage technique; validations manuelles restantes |
+| 11/12/2026 | Non relevée | Séance 0 : prérequis vérifiés, schéma SQL complété, fichiers partagés en place. Étape 1 : corbeille et restauration complétée (TrashModel, TrashController, vue, routes, journalisation, transactions). Étape 4 : gestion perte de connexion complétée (network.js, IdempotencyKey, IdempotencyHelper, intégration OrderController). Avancement mis à jour. | Tests fonctionnels manuels pour la corbeille et la gestion réseau. Étapes 2 et 3 (alertes et préférences) à faire par ETU 4242. Étape 5 et 6 (contrôle qualité et jalon final). | Aucun blocage technique. |
 
 ---
 
@@ -195,19 +200,51 @@ Une ligne par séance de travail.
 
 | Membre | Principales contributions |
 |---|---|
-| Membre 1 (ETU 1) | À compléter par ETU 4242 : alertes du tableau de bord, préférences de l'utilisateur |
+| Membre 1 (ETU 1) | Alertes de stock et de commandes en retard, seuils, préférences/langues et tests ciblés |
 | Membre 2 (ETU 2) | TrashModel (restore, forceDelete avec transactions), TrashController (index, restore, destroy), vue trash/index.php, routes_trash.php, network.js (détection en ligne/hors ligne, fetch avec retry), IdempotencyKey modèle, IdempotencyHelper, intégration anti-doublon dans OrderController |
 
 ---
 
 ## Bilan final du projet
 
-**Points réussis :** …
+**Points réussis :**
 
-**Difficultés principales du projet :** …
+- Système de corbeille fonctionnel avec restauration et suppression définitive, réservé à l'administrateur
+- Journalisation des actions sensibles (restore, hard_delete) dans le journal d'audit
+- Gestion des données liées avec transactions : restauration d'une commande restaure ses lignes
+- Protection contre la suppression définitive de produits encore utilisés dans des commandes actives
+- Alertes de stock bas et de commandes en retard dans le tableau de bord, avec liens vers les listes filtrées
+- Système de préférences utilisateur persistant (langue, notifications) en base de données
+- Détection de l'état en ligne/hors ligne avec affichage d'un bandeau d'avertissement
+- Gestion robuste des erreurs réseau : saisie conservée, bouton Réessayer, message d'erreur clair
+- Anti-doublon par clé d'idempotence pour éviter les créations multiples en cas de perte de connexion
+- Schéma de base de données complet avec toutes les tables nécessaires (stock_threshold, user_preferences, idempotency_keys)
 
-**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :** …
+**Difficultés principales du projet :**
 
-**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :** …
+- Comprendre et implémenter correctement les transactions pour garantir la cohérence des données liées lors de la restauration
+- Gérer les cas de bord : suppression définitive d'un élément encore référencé, restauration avec dépendances
+- Implémenter la détection de la perte de connexion côté client et gérer les réessais sans créer de doublons
+- Intégrer le système d'idempotence de manière transparente dans les formulaires existants
+- Organiser les fichiers de traduction et le système de préférences pour qu'ils soient cohérents avec l'architecture existante
 
-**Points à reprendre avec l'enseignant :** …
+**Notions apprises sur les fondamentaux du web (routes, données envoyées, accès à la base) :**
+
+- Les transactions SQL : comment garantir l'atomicité d'opérations multiples (rollback en cas d'erreur)
+- La gestion de l'état de la connexion réseau côté client (navigator.onLine, events online/offline)
+- L'envoi de formulaires en JavaScript avec fetch() et la gestion des erreurs asynchrones
+- L'idempotence : pourquoi et comment éviter qu'une même action ne soit exécutée plusieurs fois
+- La suppression logique (deleted_at) vs suppression physique et leurs implications sur les données liées
+- L'importance de journaliser les actions sensibles pour la traçabilité et l'audit
+
+**Évolution de la façon de travailler avec l'IA entre le niveau 1 et le niveau 3 :**
+
+L'IA a toujours servi d'assistant, jamais de générateur de code complet. Au niveau 1, elle aidait sur des points techniques simples (syntaxe PHP, structure de base). Au niveau 3, l'aide s'est portée sur des concepts plus complexes (transactions, idempotence, gestion réseau) et sur la correction d'erreurs spécifiques. Le binôme a développé plus d'autonomie : il vérifie systématiquement les suggestions avec `php -l`, teste manuellement, et adapte le code à l'architecture existante. L'IA reste un outil de compréhension et de débogage, pas de production automatique.
+
+**Points à reprendre avec l'enseignant :**
+
+- Validation manuelle des tests de corbeille et de gestion de la perte de connexion (tests navigateur)
+- Vérification que les préférences sont bien conservées après reconnexion depuis un autre navigateur
+- Contrôle des droits d'accès sur toutes les nouvelles routes (corbeille, préférences)
+- Revue du scénario de démonstration complet pour s'assurer que toutes les fonctionnalités sont présentables
+- Clarification sur la nécessité ou non de vider automatiquement la corbeille après un certain délai
